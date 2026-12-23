@@ -2,12 +2,14 @@
 //
 // Each session has two parts:
 //   main: the next pages in mushaf order, until everything has been revised once (a round)
-//   weak: a few extra pages from the weak portions, taken in turn
+//   weak: a few extra pages from the weak portions, taken in turn, leaving out any that the
+//         main part reaches in the next few sessions anyway
 import { JUZ, SURAHS } from "./quran.mjs";
 import { memorizedPages, weakPages, dailyPages, juzPages, MINUTES_PER_PAGE } from "./setup.mjs";
 
 // How much of a session goes to weak portions
 export const WEAK_SHARE = { maintain: 1 / 5, strengthen: 1 / 3, rebuild: 1 / 5 };
+export const SOON = 3; // sessions ahead that count as "due soon"
 // "Come back after a break" starts at half size, then three quarters, a week at a time
 export const RAMP = [.5, .75];
 
@@ -31,11 +33,13 @@ function* sessions(s) {
     let main, picks;
     for (; ; extra--) {
       main = all.slice(at, at + total - extra);
-      const today = new Set(main);
+      // Pages that are due soon aren't extra practice
+      const ahead = Math.min(SOON * total, Math.ceil(all.length / 4));
+      const soon = new Set(all.slice(at, at + main.length + ahead));
       picks = [];
       for (let k = 0; k < weak.length && picks.length < extra; k++) {
         const j = (weakAt + k) % weak.length;
-        if (!today.has(weak[j])) picks.push(j);
+        if (!soon.has(weak[j])) picks.push(j);
       }
       if (picks.length === extra) break;
     }

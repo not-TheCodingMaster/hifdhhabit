@@ -33,8 +33,12 @@ test("weak portions that are no longer chosen don't count", () => {
 });
 test("damaged saves are repaired, and good ones survive", () => {
   for (const bad of [null, 5, "x", [], { v: 9 }]) assert.deepEqual(s.restore(bad), s.blank());
-  const r = s.restore({ v: 1, juz: [31, 2, 2, "3", 1], surahs: {}, strength: "toString", weak: ["j1", "<b>"], minutes: -4, days: [9, 1], goal: 1, done: true });
+  const r = s.restore({ v: 1, juz: [31, 2, 2, "3", 1], surahs: {}, strength: "toString", weak: ["j1", "<b>"], asked: 2, minutes: -4, days: [9, 1], goal: 1, done: true });
   assert.deepEqual([r.juz, r.surahs, r.strength, r.weak, r.minutes, r.days, r.done], [[1, 2], [], null, ["j1"], 30, [1], false]);
   const good = make({ juz: [30], strength: "fair", weak: ["j30"], goal: "maintain", pagesPerDay: 4, done: true });
   assert.deepEqual(s.restore(JSON.parse(JSON.stringify(good))), good);
+});
+test("weak marks from the first, unclear question are dropped, and nothing else is", () => {
+  const old = make({ juz: [2, 3], strength: "fair", weak: ["j2"], goal: "maintain", done: true, start: "2026-12-23" }); delete old.asked;
+  assert.deepEqual(s.restore(old), { ...old, asked: 2, weak: [] });
 });

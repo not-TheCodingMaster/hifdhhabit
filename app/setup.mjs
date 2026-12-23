@@ -10,6 +10,7 @@ export const GOALS = ["maintain", "strengthen", "rebuild"];
 
 export const blank = () => ({
   v: 1, juz: [], surahs: [], strength: null, weak: [],
+  asked: 2, // version of the "especially weak" question that `weak` answers
   minutes: 30, days: [...EVERY_DAY], pagesPerDay: null, goal: null, done: false,
   start: null, // the day the plan begins, as YYYY-MM-DD
 });
@@ -62,7 +63,8 @@ export function restore(raw) {
   if (Number.isInteger(raw.minutes) && raw.minutes >= 5 && raw.minutes <= 240) s.minutes = raw.minutes;
   if (Number.isInteger(raw.pagesPerDay) && raw.pagesPerDay >= 1 && raw.pagesPerDay <= 604) s.pagesPerDay = raw.pagesPerDay;
   const chosen = new Set(portions(s));
-  s.weak = Array.isArray(raw.weak) ? [...new Set(raw.weak.filter(id => chosen.has(id)))] : [];
+  // The first wording was easy to mistake for a list to confirm, so those answers are dropped
+  s.weak = raw.asked === 2 && Array.isArray(raw.weak) ? [...new Set(raw.weak.filter(id => chosen.has(id)))] : [];
   if (/^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(raw.start)) s.start = raw.start;
   s.done = raw.done === true && !firstUnfinished(s);
   return s;

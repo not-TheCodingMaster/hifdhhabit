@@ -36,7 +36,19 @@ test("weak portions come up more often than the rest", () => {
   for (const x of take(s, sc.fullRound(s).sessions)) for (const p of [...x.main, ...x.weak]) seen[p] = (seen[p] || 0) + 1;
   const weak = setup.weakPages(s).map(p => seen[p]);
   assert.ok(Math.min(...weak) >= 2); assert.ok(weak.reduce((a, b) => a + b) / weak.length >= 3); assert.equal(seen[1], 1);
-  assert.equal(take(s, 1)[0].weak.length, 3);
+  const first = take(s, 20).find(x => x.weak.length);
+  assert.equal(first.weak.length, 3);
+});
+test("extra practice is never just the next few pages in order", () => {
+  // Reported by a tester: Juz 2 marked as weak gave pages 22-30 with 31-32 as "extra"
+  const s = make({ juz: Array.from({ length: 29 }, (_, i) => i + 2), weak: ["j2"], pagesPerDay: 11 });
+  assert.deepEqual(take(s, 1).map(x => [x.main[0], x.main.at(-1), x.weak.length]), [[22, 32, 0]]);
+  const list = take(s, 60);
+  assert.ok(list.some(x => x.weak.length));
+  list.forEach((x, i) => {
+    const soon = new Set(list.slice(i, i + 3).filter(y => y.round === x.round).flatMap(y => y.main));
+    assert.ok(x.weak.every(p => !soon.has(p)));
+  });
 });
 test("coming back after a break starts gently", () => {
   const s = make({ juz: all, goal: "rebuild", pagesPerDay: 20, days: [1, 3, 5] });
