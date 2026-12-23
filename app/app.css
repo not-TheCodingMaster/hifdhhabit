@@ -38,7 +38,7 @@ dl{margin:22px 0;border-top:1px solid var(--line)}dl div{display:grid;grid-templ
 dt{color:var(--soft);font-size:15px}dd{margin:0;font-weight:600;grid-column:1}dl button{grid-area:1/2/span 2}
 #have button,#saved button,#alert button{min-height:44px}#alert{background:var(--tint);padding:8px 14px;border-radius:8px;margin-bottom:20px;max-width:640px}
 #account-body>*{margin-top:12px}#account-body>p{color:var(--soft)}#account-body form{display:flex;flex-wrap:wrap;gap:8px 10px;margin-top:20px}#account-body label{flex:1 0 100%;font-weight:600}
-#email{flex:1 1 240px;height:52px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);padding:0 14px}
+#account-body form p{flex:1 0 100%;color:var(--soft)}#email,#link{flex:1 1 240px;height:52px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);padding:0 14px}
 .main{background:var(--btn);border-color:var(--btn);color:var(--btnt)}.main:hover{background:var(--btnh)}#account-body b{color:var(--ink);overflow-wrap:anywhere}
 .row{display:flex;flex-wrap:wrap;gap:10px}#account-note{margin-top:16px;font-weight:600}#account-note:empty{display:none}
 .pick{display:grid;gap:10px}.pick button{text-align:left;padding:14px 18px}.pick span{display:block;font-weight:400;color:var(--soft)}

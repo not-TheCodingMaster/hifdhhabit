@@ -68,6 +68,17 @@ export async function arrive(hash) {
   if (asked() === arrival.email) await accept(); else changed();
   return "";
 }
+// On phones the email link often opens in the mail app's own browser, away from the plan. Pasting it here signs in here.
+export async function pasteLink(text) {
+  let link; try { link = new URL(text.trim()); } catch { return "That isn’t the link from the email. Copy the whole link and try again."; }
+  if (link.origin !== URL_ || !link.searchParams.get("token")) return "That isn’t the link from the email. Copy the whole link and try again.";
+  try {
+    const t = await call("/auth/v1/verify", { method: "POST", body: { type: link.searchParams.get("type") || "email", token_hash: link.searchParams.get("token") } });
+    arrival = { id: t.user.id, email: t.user.email, access: t.access_token, refresh: t.refresh_token, expires: Date.now() + t.expires_in * 1000 };
+  } catch (e) { return e instanceof Refused ? LATE : "We couldn’t connect. Check your internet and try again."; }
+  if (asked() === arrival.email) await accept(); else changed();
+  return "";
+}
 export async function accept() {
   write(KEYS.session, arrival); arrival = null; forgetAsked();
   await sync();

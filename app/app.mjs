@@ -3,6 +3,7 @@ import * as setup from "./setup.mjs";
 import * as schedule from "./schedule.mjs";
 import * as progress from "./progress.mjs";
 import * as account from "./account.mjs";
+import { hasPlan } from "./merge.mjs";
 
 const { setup: KEY, log: LOG } = account.KEYS;
 const $ = id => document.getElementById(id);
@@ -193,7 +194,7 @@ function drawPlan() {
     dateText(schedule.roundEnds(state, log, drawnOn), { day: "numeric", month: "long", year: "numeric" })}.`;
 }
 
-const SAVED = { saving: "Saving to your account…", saved: "Everything is saved to your account.", offline: "You’re offline. Your progress is safe on this device and will be saved to your account when you’re back.",
+const SAVED = { saving: "Saving to your account…", offline: "You’re offline. Your progress is safe on this device and will be saved to your account when you’re back.",
   failed: "We couldn’t save to your account just now. Your progress is safe on this device, and we’ll keep trying.", expired: "You’ve been signed out, so new progress is only on this device." };
 let asking = ""; // "sign-out" or "delete" while waiting for a yes
 function drawAccount() {
@@ -215,10 +216,10 @@ function drawAccount() {
   else if (me && status === "choose" && account.choices) [title, html] = ["Which plan do you want to keep?", `<p>This device and your account each have one. You can only keep one, and the other will be gone.</p><div class="pick">
     <button type="button" data-act="keep-account">The one in my account<span>${about(account.choices.theirs)}</span></button><button type="button" data-act="keep-device">The one on this device<span>${about(account.choices.mine)}</span></button></div>`];
   else if (me && status === "expired" && !account.asked()) [title, html] = ["Sign in again", `<p>${SAVED.expired} Sign in to save it to your account again.</p>${form(me.email)}<div class="row">${button("sign-out", "Stay signed out", "link")}</div>`];
-  else if (account.asked() && (!me || status === "expired")) [title, html] = ["Check your email", `<p>We sent a link to <b>${safe(account.asked())}</b>. Open it on the device you want to use. It can take a minute, so check your spam folder too.</p><div class="row">${button("again", "Send another or change email", "link")}</div>`];
+  else if (account.asked() && (!me || status === "expired")) [title, html] = ["Check your email", `<p>We sent a link to <b>${safe(account.asked())}</b>. Open it on the device you want to use. It can take a minute, so check your spam folder too.</p><form data-paste><label for="link">Did it open in a different browser?</label><p>In the email, press and hold the link, copy it, and paste it here. If you’ve already opened it, ask for a new one first.</p><input id="link" type="url" autocomplete="off" required placeholder="Paste the link"><button>Sign in here</button></form><div class="row">${button("again", "Send another or change email", "link")}</div>`];
   else if (me && asking === "sign-out") [title, html] = ["Sign out?", `<p>Your plan stays in your account, and comes off this device until you sign in again.</p><div class="row">${button("sign-out", "Sign out", "main")}${button("cancel", "Stay signed in")}</div>`];
   else if (me && asking === "delete") [title, html] = ["Delete your account?", `<p>This deletes your email and the progress saved in your account, and can’t be undone. The plan on this device stays.</p><div class="row">${button("delete", "Delete my account", "main")}${button("cancel", "Keep my account")}</div>`];
-  else if (me) [title, html] = ["Your account", `<p>Signed in as <b>${safe(me.email)}</b></p><p>${SAVED[status] ?? ""}</p><div class="row">${button("go", state.done ? "Go to my plan" : "Set up my plan", "main")}</div><div class="row">${button("ask-sign-out", "Sign out", "link")}${button("ask-delete", "Delete my account", "link")}</div>`];
+  else if (me) [title, html] = ["Your account", `<p>Signed in as <b>${safe(me.email)}</b></p><p>${status !== "saved" ? SAVED[status] ?? "" : hasPlan({ setup: state, log }) ? `Everything is saved to your account: ${about({ setup: state, log })}.` : "There’s no plan in your account yet. If you made one in another browser or on another device, open HifdhHabit there and sign in with this email. It will then show up here."}</p><div class="row">${button("go", state.done ? "Go to my plan" : "Set up my plan", "main")}</div><div class="row">${button("ask-sign-out", "Sign out", "link")}${button("ask-delete", "Delete my account", "link")}</div>`];
   else [title, html] = ["Take your plan with you", `<p>Sign in with your email to keep your progress safe and use it on all your devices. There’s no password, and you can keep using HifdhHabit without an account.</p>${form("")}`];
   // Leave the page alone unless something changed, so typing and focus aren't lost
   if ($("account").dataset.for !== title + html) {
@@ -341,9 +342,9 @@ const note = text => { $("account-note").textContent = text; };
 for (const box of ["have", "saved", "alert"]) pressed(box, () => open("account"));
 $("account-body").addEventListener("submit", async e => {
   e.preventDefault();
-  const send = e.target.querySelector("button"), email = $("email").value;
-  send.disabled = true; note("Sending…");
-  const why = await account.askForLink(email);
+  const send = e.target.querySelector("button"), pasting = "paste" in e.target.dataset;
+  send.disabled = true; note(pasting ? "Signing you in…" : "Sending…");
+  const why = pasting ? await account.pasteLink($("link").value) : await account.askForLink($("email").value);
   send.disabled = false; note(why); drawAccount();
 });
 pressed("account-body", async b => {
@@ -394,5 +395,5 @@ if (!AHEAD) {
   else account.sync();
   addEventListener("online", account.sync);
   document.addEventListener("visibilitychange", () => { if (document.hidden ? account.unsaved() : account.session()) account.sync(); });
-  setInterval(() => { if (!document.hidden && account.unsaved()) account.sync(); }, 60000);
+  setInterval(() => { if (!document.hidden && account.session()) account.sync(); }, 60000);
 }
