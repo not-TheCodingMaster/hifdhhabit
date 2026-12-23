@@ -23,6 +23,7 @@ const save = () => {
 };
 // Setups saved before there was a plan have no start day yet
 if (state.done && !state.start) { state.start = today(); save(); }
+const weakNames = ids => (ids ?? state.weak).map(setup.portionName).join(", ");
 const toggle = (list, value) => list.includes(value) ? list.filter(v => v !== value) : [...list, value];
 const sorted = list => list.sort((a, b) => a - b);
 
@@ -82,6 +83,8 @@ function draw() {
   }
   for (const b of $("weak").children) b.setAttribute("aria-pressed", state.weak.includes(b.dataset.id));
 
+  $("marked").textContent = state.weak.length ? `Marked as weak: ${weakNames()}` : "Nothing marked as weak";
+
   $("minutes").textContent = `${state.minutes} min`;
   $("less").disabled = state.minutes <= 5; $("more").disabled = state.minutes >= 240;
   for (const [d] of DAYS) $(`day-${d}`).setAttribute("aria-pressed", state.days.includes(d));
@@ -104,7 +107,8 @@ function draw() {
     const days = state.days.length === 7 ? "every day" : DAYS.filter(([d]) => state.days.includes(d)).map(d => d[1]).join(", ");
     $("summary").innerHTML = [
       ["memorized", "Memorized", `${parts.join(" and ")} (${count(pages.length, "page")})`],
-      ["strength", "Strength", `${STRENGTH[state.strength] || ""}${state.weak.length ? `. Weak: ${state.weak.map(setup.portionName).join(", ")}` : ""}`],
+      ["strength", "Overall strength", STRENGTH[state.strength] || ""],
+      ["strength", "Weak parts", state.weak.length ? weakNames() : "None marked"],
       ["time", "Time", `${state.minutes} minutes, ${days}`],
       ["goals", "Goal", `${GOAL[state.goal] || ""}, ${count(daily, "page")} a session`],
     ].map(([to, term, text]) => `<div><dt>${term}</dt><dd>${text}</dd><button type="button" class="link" data-edit="${to}" aria-label="Edit ${term.toLowerCase()}">Edit</button></div>`).join("");
@@ -130,9 +134,10 @@ function drawPlan() {
   const key = isToday ? JSON.stringify([first.day, first.main, first.weak, state.juz, state.surahs]) : "";
   if ($("today").dataset.for !== key) {
     $("today").dataset.for = key;
-    const part = (pages, title, kind) => pages.length ? `<h3>${title}</h3>${progress.chunks(state, pages).map(c =>
+    const part = (pages, title, kind) => pages.length ? `${title}${progress.chunks(state, pages).map(c =>
       `<label class="part ${kind}"><input type="checkbox" id="done-${c.from}" data-pages="${c.list}"><b>${c.name}</b><span>${c.pages}, ${c.juz}</span></label>`).join("")}` : "";
-    $("today").innerHTML = isToday ? part(first.main, "Next in order", "") + part(first.weak, "Extra practice on a weak part", "extra") : "";
+    $("today").innerHTML = isToday ? part(first.main, "<h3>Next in order</h3>", "") + part(first.weak,
+      `<p class="why">Extra practice, because you marked ${weakNames(state.weak.filter(id => setup.portionPages(id).some(p => first.weak.includes(p))))} as weak. <button type="button" class="link" id="why">Change this</button></p>`, "extra") : "";
   }
   for (const box of $("today").querySelectorAll("input")) box.checked = progress.isDone(log, drawnOn, box.dataset.pages.split(",").map(Number));
   const complete = isToday && progress.isDone(log, drawnOn, [...first.main, ...first.weak]);
@@ -251,6 +256,7 @@ $("next").addEventListener("click", () => {
   else if (view === "goals") { change({ done: true }); startAt("plan"); }
   else open(VIEWS[VIEWS.indexOf(view) + 1]);
 });
+pressed("today", () => { open("strength"); $("weak").scrollIntoView({ block: "center" }); });
 $("today").addEventListener("change", e => {
   // Revising past midnight still counts for the session on screen
   const session = schedule.upcoming(state, state.start, drawnOn, 1)[0];

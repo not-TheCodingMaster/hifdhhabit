@@ -29,6 +29,7 @@ button{cursor:pointer;min-height:48px;border-radius:8px;border:1.5px solid var(-
 .cards input{grid-row:span 2;width:22px;height:22px;accent-color:var(--btn)}.cards span{color:var(--soft);font-size:16px}
 .cards label:has(:checked){border-color:var(--btn);background:var(--tint)}.cards label:has(:focus-visible){outline:3px solid var(--link);outline-offset:2px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.chips [aria-pressed=true]{background:#a8410f;border-color:#a8410f;color:#fff}
+#marked{margin-top:14px;font-weight:600}#today .why{margin-top:18px;color:var(--soft);font-size:15px}.why button{min-height:44px;font-size:15px}
 .step{display:flex;align-items:center;gap:8px;margin-top:10px}.step button{width:56px;height:56px;padding:0;font-size:26px;line-height:1}
 .step output{min-width:150px;text-align:center;font:600 28px/1 "Reem Kufi",Figtree,sans-serif}button:disabled{opacity:.4;cursor:default}
 .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:10px;max-width:480px}.days button{padding:0;height:56px;font-size:15px}
