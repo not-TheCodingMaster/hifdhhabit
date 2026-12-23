@@ -12,7 +12,7 @@
 </head><body>
 <header>
   <img src="../logo.png" alt="" width="52" height="52"><b>HifdhHabit</b>
-  <span id="where"></span>
+  <span id="where"></span><a id="other" hidden></a>
   <div id="bar" aria-hidden="true"><i></i></div>
 </header>
 <main>
@@ -61,9 +61,9 @@
   <section id="goals" hidden>
     <h1 tabindex="-1">What are you aiming for?</h1>
     <div class="cards" role="radiogroup" aria-label="Main goal">
-      <label><input type="radio" name="goal" value="maintain" id="g-maintain"><b>Keep it all strong</b><span>Go around everything evenly</span></label>
-      <label><input type="radio" name="goal" value="strengthen" id="g-strengthen"><b>Fix my weak parts</b><span>See weak portions more often</span></label>
-      <label><input type="radio" name="goal" value="rebuild" id="g-rebuild"><b>Come back after a break</b><span>Start gently and build up</span></label>
+      <label><input type="radio" name="goal" value="maintain" id="g-maintain"><b>Keep it all strong</b><span>Everything in turn, with a little extra on weak parts</span></label>
+      <label><input type="radio" name="goal" value="strengthen" id="g-strengthen"><b>Fix my weak parts</b><span>A third of each session goes to weak parts</span></label>
+      <label><input type="radio" name="goal" value="rebuild" id="g-rebuild"><b>Come back after a break</b><span>Start with half sessions and build up over two weeks</span></label>
     </div>
     <h2 id="page-label">Pages for each session</h2>
     <div class="step" role="group" aria-labelledby="page-label">
@@ -73,11 +73,21 @@
     <button type="button" id="suggest" class="link"></button>
   </section>
 
-  <section id="ready" hidden>
-    <h1 tabindex="-1">Your setup is saved</h1>
-    <p id="round"></p>
+  <section id="plan" hidden>
+    <h1 tabindex="-1" id="day"></h1>
+    <p id="total"></p>
+    <div id="today"></div>
+    <h2>Coming up</h2>
+    <ol id="next-days"></ol>
+    <button type="button" id="further" class="link">Show more days</button>
+    <p id="round" class="soft"></p>
+  </section>
+
+  <section id="setup" hidden>
+    <h1 tabindex="-1">Your setup</h1>
+    <p>Changing anything here starts your plan again from today.</p>
     <dl id="summary"></dl>
-    <p class="soft">Saved on this device only. Your revision schedule is the next part we’re building.</p>
+    <p class="soft">Saved on this device only.</p>
     <div id="reset"></div>
   </section>
 

@@ -14,9 +14,10 @@ Waitlist emails are saved in the Supabase table created by `supabase/waitlist.sq
 
 - `quran.mjs`: juz and surah page numbers
 - `setup.mjs`: the user's setup and the sums based on it
+- `schedule.mjs`: turns the setup into dated revision sessions
 - `app.mjs`: the screens
 
-The setup is saved in the browser for now. Run the tests with `npm test`.
+The setup and plan start day are saved in the browser for now. Run the tests with `npm test`.
 
 ## Server
 

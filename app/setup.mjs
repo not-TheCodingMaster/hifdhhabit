@@ -11,6 +11,7 @@ export const GOALS = ["maintain", "strengthen", "rebuild"];
 export const blank = () => ({
   v: 1, juz: [], surahs: [], strength: null, weak: [],
   minutes: 30, days: [...EVERY_DAY], pagesPerDay: null, goal: null, done: false,
+  start: null, // the day the plan begins, as YYYY-MM-DD
 });
 
 const range = ([from, to]) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
@@ -39,12 +40,6 @@ export const suggestedPages = s =>
 export const dailyPages = s => Math.max(1, Math.min(s.pagesPerDay ?? suggestedPages(s), memorizedPages(s).length));
 export const minutesNeeded = s => Math.round(dailyPages(s) * MINUTES_PER_PAGE[s.strength || "fair"]);
 
-// How long it takes to go through everything once
-export function fullRound(s) {
-  const sessions = Math.ceil(memorizedPages(s).length / dailyPages(s));
-  return { sessions, weeks: Math.ceil(sessions / Math.max(1, s.days.length)) };
-}
-
 export const problem = (s, step) => ({
   memorized: portions(s).length ? "" : "Choose at least one juz or surah to continue.",
   strength: s.strength ? "" : "Choose how strong your memorization feels to continue.",
@@ -68,6 +63,7 @@ export function restore(raw) {
   if (Number.isInteger(raw.pagesPerDay) && raw.pagesPerDay >= 1 && raw.pagesPerDay <= 604) s.pagesPerDay = raw.pagesPerDay;
   const chosen = new Set(portions(s));
   s.weak = Array.isArray(raw.weak) ? [...new Set(raw.weak.filter(id => chosen.has(id)))] : [];
+  if (/^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(raw.start)) s.start = raw.start;
   s.done = raw.done === true && !firstUnfinished(s);
   return s;
 }

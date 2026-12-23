@@ -28,9 +28,6 @@ test("suggested pages fit the time and never exceed what's memorized", () => {
   for (const strength of ["strong", "fair", "weak"]) for (let minutes = 5; minutes <= 240; minutes += 5)
     assert.ok(s.minutesNeeded(make({ juz: all, strength, minutes })) <= minutes);
 });
-test("a full round uses only revision days", () => {
-  assert.deepEqual(s.fullRound(make({ juz: all, pagesPerDay: 20, days: [1, 3, 5] })), { sessions: 31, weeks: 11 });
-});
 test("weak portions that are no longer chosen don't count", () => {
   assert.equal(s.weakPages(make({ juz: [1], weak: ["j1", "j2"] })).length, 21);
 });
