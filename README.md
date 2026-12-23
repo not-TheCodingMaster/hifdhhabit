@@ -18,6 +18,8 @@ Waitlist emails are saved in the Supabase table created by `supabase/waitlist.sq
 - `progress.mjs`: records what has been revised each day
 - `app.mjs`: the screens
 
+Add `?ahead=3` to the address to preview the app 3 days from now without saving anything.
+
 The setup and progress are saved in the browser for now. Run the tests with `npm test`.
 
 ## Server

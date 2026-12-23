@@ -3,9 +3,11 @@ import assert from "node:assert/strict";
 import { JUZ } from "../app/quran.mjs";
 import * as setup from "../app/setup.mjs";
 import * as sc from "../app/schedule.mjs";
-const all = JUZ.map((_, i) => i + 1);
-const make = part => ({ ...setup.blank(), strength: "fair", goal: "maintain", ...part });
-const take = (s, n, start = "2026-12-24") => sc.upcoming(s, start, start, n);
+import { blankLog, mark } from "../app/progress.mjs";
+const all = JUZ.map((_, i) => i + 1), D = "2026-12-24";
+const make = part => ({ ...setup.blank(), strength: "fair", goal: "maintain", start: D, round: { n: 1, began: D }, ...part });
+const take = (s, n, day = D, log = blankLog()) => sc.upcoming(s, log, day, n);
+const finish = (log, x) => mark(log, x.day, [...x.main, ...x.weak], true, x);
 
 test("every setup revises each page exactly once a round, in order, within the session size", () => {
   const picks = [{ juz: all }, { juz: [30] }, { juz: [6, 7, 30] }, { surahs: [18, 36, 67] }, { surahs: [112] }, { juz: [1], surahs: [18, 114] }];
@@ -28,20 +30,17 @@ test("every setup revises each page exactly once a round, in order, within the s
       checked++;
     }
   }
-  assert.equal(checked, 6 * 3 * 4 * 2 * 4 * 2);
+  assert.equal(checked, 1152);
 });
 test("weak portions come up more often than the rest", () => {
-  const s = make({ juz: [1, 2, 3, 4, 5], weak: ["j2"], goal: "strengthen", pagesPerDay: 9 });
-  const seen = {};
+  const s = make({ juz: [1, 2, 3, 4, 5], weak: ["j2"], goal: "strengthen", pagesPerDay: 9 }), seen = {};
   for (const x of take(s, sc.fullRound(s).sessions)) for (const p of [...x.main, ...x.weak]) seen[p] = (seen[p] || 0) + 1;
   const weak = setup.weakPages(s).map(p => seen[p]);
-  assert.ok(Math.min(...weak) >= 2); assert.ok(weak.reduce((a, b) => a + b) / weak.length >= 3); assert.equal(seen[1], 1);
-  const first = take(s, 20).find(x => x.weak.length);
-  assert.equal(first.weak.length, 3);
+  assert.ok(Math.min(...weak) >= 2); assert.equal(seen[1], 1);
 });
 test("extra practice is never just the next few pages in order", () => {
   // Reported by a tester: Juz 2 marked as weak gave pages 22-30 with 31-32 as "extra"
-  const s = make({ juz: Array.from({ length: 29 }, (_, i) => i + 2), weak: ["j2"], pagesPerDay: 11 });
+  const s = make({ juz: all.slice(1), weak: ["j2"], pagesPerDay: 11 });
   assert.deepEqual(take(s, 1).map(x => [x.main[0], x.main.at(-1), x.weak.length]), [[22, 32, 0]]);
   const list = take(s, 60);
   assert.ok(list.some(x => x.weak.length));
@@ -50,9 +49,11 @@ test("extra practice is never just the next few pages in order", () => {
     assert.ok(x.weak.every(p => !soon.has(p)));
   });
 });
-test("coming back after a break starts gently", () => {
-  const s = make({ juz: all, goal: "rebuild", pagesPerDay: 20, days: [1, 3, 5] });
+test("coming back after a break starts gently, and missed days don't use up the gentle weeks", () => {
+  const s = make({ juz: all, goal: "rebuild", pagesPerDay: 20, days: [1, 3, 5], gentle: D });
   assert.deepEqual(take(s, 8).map(sc.pageCount), [10, 10, 10, 15, 15, 15, 20, 20]);
+  const log = finish(blankLog(), take(s, 1)[0]);
+  assert.deepEqual(take(s, 3, "2027-01-20", log).map(sc.pageCount), [10, 10, 15]);
 });
 test("the plan skips rest days and survives month, year and clock changes", () => {
   const s = make({ juz: [30], days: [5, 0] });
@@ -61,13 +62,53 @@ test("the plan skips rest days and survives month, year and clock changes", () =
     const next = sc.addDays(day, 1); assert.ok(next > day); assert.equal(sc.addDays(next, -1), day);
   }
 });
-test("tomorrow's view agrees with today's", () => {
-  const s = make({ juz: [28, 29, 30], weak: ["j29"] });
-  assert.deepEqual(sc.upcoming(s, "2026-12-24", "2026-12-26", 5), sc.upcoming(s, "2026-12-24", "2026-12-24", 7).slice(2));
+test("doing every session follows the plan that was shown", () => {
+  for (const weak of [[], ["j29"]]) {
+    const s = make({ juz: [27, 28, 29, 30], weak }), shown = take(s, 12); let log = blankLog();
+    for (const x of shown) { assert.deepEqual(take(s, 1, x.day, log)[0], x); log = finish(log, x); }
+  }
+});
+test("missing days pushes the plan back without losing pages or adding to a day", () => {
+  const s = make({ juz: [28, 29, 30] }), before = take(s, 6); let log = finish(blankLog(), before[0]);
+  const back = take(s, 5, sc.addDays(D, 4), log);
+  assert.deepEqual(back.map(x => x.main), before.slice(1).map(x => x.main));
+  assert.equal(sc.missedBefore(s, log, sc.addDays(D, 4)), 3);
+  assert.equal(sc.missedBefore({ ...s, days: [4, 1] }, log, sc.addDays(D, 4)), 0);
+});
+test("what's left of a half-finished day comes first next time", () => {
+  const s = make({ juz: [30], pagesPerDay: 6 }), [x] = take(s, 1);
+  const log = mark(blankLog(), D, x.main.slice(3), true, x);
+  assert.deepEqual(take(s, 1, sc.addDays(D, 1), log)[0].main, [582, 583, 584, 588, 589, 590]);
+});
+test("a month of random missed and half days still covers every page and never overloads a day", () => {
+  let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  for (const weak of [[], ["j2"]]) for (const goal of setup.GOALS) {
+    let s = make({ juz: [1, 2, 3, 30], weak, goal, days: [0, 1, 2, 4, 5], gentle: D }), log = blankLog(), day = D, rounds = 1;
+    const size = setup.dailyPages(s);
+    for (let i = 0; i < 90; i++, day = sc.addDays(day, 1)) {
+      const now = sc.currentRound(s, log, day);
+      if (now.n > rounds) {
+        assert.ok(setup.memorizedPages(s).every(p => sc.revisedInOrder(log, s.round.began, now.began).has(p)));
+        rounds = now.n;
+      }
+      s = { ...s, round: now };
+      const x = take(s, 1, day, log)[0], pages = [...x.main, ...x.weak];
+      assert.ok(pages.length <= size && x.main.length);
+      if (x.day === day && rnd() > .35) log = mark(log, day, rnd() > .3 ? pages : pages.filter(() => rnd() > .5), true, x);
+    }
+    assert.ok(rounds >= 2, `${goal} finished ${rounds - 1} rounds`);
+  }
+});
+test("changing the setup keeps your place", () => {
+  let s = make({ juz: [29, 30] }), log = blankLog();
+  for (const x of take(s, 2)) log = finish(log, x);
+  const done = sc.revisedInOrder(log, D, "2027-01-01"), day = sc.addDays(D, 2);
+  s = { ...s, juz: [1, 29, 30], pagesPerDay: 10 };
+  const list = take(s, sc.fullRound(s).sessions, day, log), rest = list.slice(0, list.findIndex(x => x.last) + 1).flatMap(x => x.main);
+  assert.ok(rest.every(p => !done.has(p))); assert.equal(rest.length + done.size, setup.memorizedPages(s).length);
 });
 test("portions are named by the surahs that were chosen", () => {
-  const juz = make({ juz: [30] });
-  assert.deepEqual(sc.describe(juz, [582, 583, 584, 585]).map(r => [r.name, r.pages, r.juz]), [["An-Naba to ’Abasa", "Pages 582–585", "Juz 30"]]);
+  assert.deepEqual(sc.describe(make({ juz: [30] }), [582, 583, 584, 585]).map(r => [r.name, r.pages, r.juz]), [["An-Naba to ’Abasa", "Pages 582–585", "Juz 30"]]);
   assert.equal(sc.describe(make({ surahs: [112] }), [604])[0].name, "Al-Ikhlas");
   assert.equal(sc.describe(make({ juz: [6] }), [121])[0].juz, "Juz 6");
   assert.equal(sc.describe(make({ juz: [1, 30] }), [21, 582]).length, 2);

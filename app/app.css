@@ -45,6 +45,7 @@ dt{color:var(--soft);font-size:15px}dd{margin:0;font-weight:600;grid-column:1}dl
 .part:has(:checked){opacity:.72}
 .part.extra{background:light-dark(#fbe6da,#3a2115)}
 .part b{font:600 21px/1.25 "Reem Kufi",Figtree,sans-serif}.part span{color:var(--soft)}
+#moved{margin-top:16px;padding:14px 18px;border-radius:8px;background:var(--tint)}#moved:empty{display:none}
 #finished{margin-top:16px;font-size:19px;font-weight:600}#finished:empty{display:none}
 #revised{color:var(--ink)}#meter{height:12px;border-radius:6px;background:var(--tint);margin-top:10px;overflow:hidden}#meter i{display:block;height:100%;background:light-dark(#0f4229,#e3b04f);transition:width .4s}
 #week{list-style:none;padding:0;margin:18px 0 10px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));max-width:460px;text-align:center;font-size:14px;color:var(--soft)}

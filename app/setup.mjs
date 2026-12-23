@@ -12,7 +12,10 @@ export const blank = () => ({
   v: 1, juz: [], surahs: [], strength: null, weak: [],
   asked: 2, // version of the "especially weak" question that `weak` answers
   minutes: 30, days: [...EVERY_DAY], pagesPerDay: null, goal: null, done: false,
-  start: null, // the day the plan begins, as YYYY-MM-DD
+  // Days are written YYYY-MM-DD
+  start: null, // when the first plan was made
+  round: null, // the round in progress: { n, began }
+  gentle: null, // when "Come back after a break" was chosen
 });
 
 const range = ([from, to]) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
@@ -49,6 +52,8 @@ export const problem = (s, step) => ({
 })[step];
 export const firstUnfinished = s => STEPS.find(step => problem(s, step)) || null;
 
+export const DAY = /^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+
 // Turn whatever was saved back into a valid setup, dropping anything unusable
 export function restore(raw) {
   const s = blank();
@@ -65,7 +70,9 @@ export function restore(raw) {
   const chosen = new Set(portions(s));
   // The first wording was easy to mistake for a list to confirm, so those answers are dropped
   s.weak = raw.asked === 2 && Array.isArray(raw.weak) ? [...new Set(raw.weak.filter(id => chosen.has(id)))] : [];
-  if (/^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(raw.start)) s.start = raw.start;
+  if (DAY.test(raw.start)) s.start = raw.start;
+  if (DAY.test(raw.gentle)) s.gentle = raw.gentle;
+  if (Number.isInteger(raw.round?.n) && raw.round.n >= 1 && DAY.test(raw.round.began)) s.round = { n: raw.round.n, began: raw.round.began };
   s.done = raw.done === true && !firstUnfinished(s);
   return s;
 }

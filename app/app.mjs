@@ -12,17 +12,30 @@ const GOAL = { maintain: "Keep it all strong", strengthen: "Fix my weak parts", 
 const STRENGTH = { strong: "Strong", fair: "Fair", weak: "Weak" };
 
 let state = setup.blank(), log = progress.blankLog(), view = "memorized", shown = 7;
-const today = () => schedule.dayOf(new Date());
+// For testing: ?ahead=3 shows the app as it would be in 3 days, and saves nothing
+const AHEAD = Math.min(365, Math.max(0, parseInt(new URLSearchParams(location.search).get("ahead"), 10) || 0));
+const today = () => schedule.addDays(schedule.dayOf(new Date()), AHEAD);
 let drawnOn = today(); // the day on screen, which may be yesterday just after midnight
 const load = (key, restore) => { try { return restore(JSON.parse(localStorage.getItem(key))); } catch { return restore(null); } };
 const loadAll = () => { state = load(KEY, setup.restore); log = load(LOG, progress.restoreLog); };
 loadAll();
 const save = () => {
+  if (AHEAD) return;
   try { localStorage.setItem(KEY, JSON.stringify(state)); localStorage.setItem(LOG, JSON.stringify(log)); $("notice").hidden = true; }
   catch { $("notice").hidden = false; }
 };
-// Setups saved before there was a plan have no start day yet
-if (state.done && !state.start) { state.start = today(); save(); }
+// Bring the saved round up to date. Setups saved before there was a plan have no start day yet.
+const settle = () => {
+  if (!state.done) return;
+  state.start ??= today();
+  state.round = schedule.currentRound(state, log, drawnOn);
+  save();
+};
+if (AHEAD) {
+  $("notice").hidden = false;
+  $("notice").textContent = `Preview: this is your plan ${count(AHEAD, "day")} from now if you revise nothing until then. Nothing you do here is saved.`;
+}
+settle();
 const weakNames = ids => (ids ?? state.weak).map(setup.portionName).join(", ");
 const toggle = (list, value) => list.includes(value) ? list.filter(v => v !== value) : [...list, value];
 const sorted = list => list.sort((a, b) => a - b);
@@ -43,9 +56,9 @@ $("flower").innerHTML = JUZ.map((_, i) => `<path class="bed" transform="${turn(i
 
 function drawFlower(pages) {
   const have = new Set(pages), weak = new Set(setup.weakPages(state));
-  const session = view === "plan" ? schedule.upcoming(state, state.start, drawnOn, 1)[0] : null;
+  const session = view === "plan" ? schedule.upcoming(state, log, drawnOn, 1)[0] : null;
   const due = new Set(session?.day === drawnOn ? [...session.main, ...session.weak].filter(p => !progress.isDone(log, drawnOn, [p])) : []);
-  const revised = session ? revisedThisRound(session) : null;
+  const revised = session ? revisedThisRound() : null;
   JUZ.forEach(([from, to], i) => {
     // Count the pages that belong to this juz alone, so a shared page doesn't light up its neighbour
     const last = i < 29 ? Math.min(to, JUZ[i + 1][0] - 1) : to;
@@ -121,10 +134,14 @@ const dateText = (day, options) => schedule.toDate(day).toLocaleDateString("en",
 const shortDay = day => day === drawnOn ? "Today" : day === schedule.addDays(drawnOn, 1) ? "Tomorrow"
   : dateText(day, { weekday: "short", day: "numeric", month: "short" });
 
-const revisedThisRound = session => progress.revisedBetween(state, log, progress.roundBegan(state, state.start, session.round), drawnOn);
+const revisedThisRound = () => {
+  const mine = new Set(setup.memorizedPages(state));
+  const { began } = schedule.currentRound(state, log, drawnOn);
+  return new Set([...schedule.revisedInOrder(log, began, schedule.addDays(drawnOn, 1))].filter(p => mine.has(p)));
+};
 
 function drawPlan() {
-  const list = schedule.upcoming(state, state.start, drawnOn, shown + 1);
+  const list = schedule.upcoming(state, log, drawnOn, shown + 1);
   const first = list[0], isToday = first.day === drawnOn;
   const size = session => `${count(schedule.pageCount(session), "page")}, about ${count(schedule.minutesFor(state, session), "minute")}`;
   $("day").textContent = isToday ? "Today’s revision" : "No revision today";
@@ -140,11 +157,17 @@ function drawPlan() {
       `<p class="why">Extra practice, because you marked ${weakNames(state.weak.filter(id => setup.portionPages(id).some(p => first.weak.includes(p))))} as weak. <button type="button" class="link" id="why">Change this</button></p>`, "extra") : "";
   }
   for (const box of $("today").querySelectorAll("input")) box.checked = progress.isDone(log, drawnOn, box.dataset.pages.split(",").map(Number));
+  const missed = schedule.missedBefore(state, log, drawnOn);
+  const before = Object.keys(log.days).filter(day => day < drawnOn).sort().at(-1);
+  $("moved").textContent = !isToday ? "" : missed
+    ? `You missed ${missed === 1 ? "a session" : count(missed, "session")}, and that’s okay. You’re picking up where you stopped, with nothing extra added to today.`
+    : before && before >= state.start && progress.dayStatus(log, before) === "some" ? "What you didn’t get to last time comes first today." : "";
   const complete = isToday && progress.isDone(log, drawnOn, [...first.main, ...first.weak]);
   const after = list[1] && dateText(list[1].day, { weekday: "long", day: "numeric", month: "long" });
-  $("finished").textContent = complete ? `Today’s revision is done. Your next session is ${shortDay(list[1].day) === "Tomorrow" ? "tomorrow" : `on ${after}`}.` : "";
+  const whole = complete && revisedThisRound().size === setup.memorizedPages(state).length;
+  $("finished").textContent = complete ? `${whole ? "Alhamdulillah, you’ve revised everything you’ve memorized." : "Today’s revision is done."} Your next session is ${shortDay(list[1].day) === "Tomorrow" ? "tomorrow" : `on ${after}`}.` : "";
 
-  const all = setup.memorizedPages(state).length, revised = revisedThisRound(first).size;
+  const all = setup.memorizedPages(state).length, revised = revisedThisRound().size;
   $("revised").textContent = `${revised} of ${count(all, "page")} revised in round ${first.round}`;
   $("meter").firstElementChild.style.width = `${revised / all * 100}%`;
   const WORDS = { all: "finished", some: "partly done", none: "not done", rest: "no session" };
@@ -159,11 +182,16 @@ function drawPlan() {
   const line = (pages, kind) => schedule.describe(state, pages).map(r => `<p class="${kind}">${r.name} <small>${r.pages}</small></p>`).join("");
   $("next-days").innerHTML = (isToday ? list.slice(1) : list.slice(0, shown)).map(x =>
     `<li><b>${shortDay(x.day)}</b><div>${line(x.main, "")}${line(x.weak, "extra")}</div></li>`).join("");
-  $("round").textContent = `You’re on session ${first.number} of round ${first.round}. You’ll have revised everything ${first.round === 1 ? "once" : "again"} by ${
-    dateText(schedule.roundEnds(state, state.start, first.round), { day: "numeric", month: "long", year: "numeric" })}.`;
+  $("round").textContent = whole ? "" : `If you keep to this plan, you’ll finish round ${first.round} on ${
+    dateText(schedule.roundEnds(state, log, drawnOn), { day: "numeric", month: "long", year: "numeric" })}.`;
 }
 
-const change = part => { Object.assign(state, part); if (state.done) state.start = today(); state.weak = state.weak.filter(id => setup.portions(state).includes(id)); $("error").textContent = ""; save(); draw(); };
+// After a change to the setup, judge today's ticks against the new session
+const keepToday = () => {
+  const session = state.done && log.days[drawnOn] && schedule.upcoming(state, log, drawnOn, 1)[0];
+  if (session?.day === drawnOn) log = progress.mark(log, drawnOn, [], true, session);
+};
+const change = part => { Object.assign(state, part); if (part.goal) state.gentle = part.goal === "rebuild" ? today() : null; state.weak = state.weak.filter(id => setup.portions(state).includes(id)); $("error").textContent = ""; keepToday(); save(); draw(); };
 
 // Each step has its own address, so the browser's Back button works
 function show(focus = true) {
@@ -179,6 +207,7 @@ function show(focus = true) {
   setEntry([...trail.slice(0, -1), view]);
   for (const v of VIEWS) $(v).hidden = v !== view;
   drawnOn = today();
+  settle();
   const n = VIEWS.indexOf(view), ready = n >= setup.STEPS.length;
   document.body.classList.toggle("done", ready);
   $("where").textContent = ready ? "" : `Step ${n + 1} of ${setup.STEPS.length}`;
@@ -253,14 +282,14 @@ $("next").addEventListener("click", () => {
   const why = setup.problem(state, view);
   if (why) { $("error").textContent = why; return; }
   if (state.done) backTo("setup");
-  else if (view === "goals") { change({ done: true }); startAt("plan"); }
+  else if (view === "goals") { change({ done: true, start: today(), round: { n: 1, began: today() } }); startAt("plan"); }
   else open(VIEWS[VIEWS.indexOf(view) + 1]);
 });
 pressed("today", () => { open("strength"); $("weak").scrollIntoView({ block: "center" }); });
 $("today").addEventListener("change", e => {
   // Revising past midnight still counts for the session on screen
-  const session = schedule.upcoming(state, state.start, drawnOn, 1)[0];
-  log = progress.mark(log, drawnOn, e.target.dataset.pages.split(",").map(Number), e.target.checked, [...session.main, ...session.weak]);
+  const session = schedule.upcoming(state, log, drawnOn, 1)[0];
+  log = progress.mark(log, drawnOn, e.target.dataset.pages.split(",").map(Number), e.target.checked, session);
   save(); draw();
 });
 $("further").addEventListener("click", () => { shown += 14; draw(); });
@@ -276,5 +305,5 @@ addEventListener("popstate", () => {
 // Keep two open tabs in step
 addEventListener("storage", e => { if (e.key === KEY || e.key === LOG || e.key === null) { loadAll(); show(false); } });
 // Coming back to the page after midnight moves it on to the new day
-document.addEventListener("visibilitychange", () => { if (!document.hidden && drawnOn !== today()) { drawnOn = today(); draw(); } });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && drawnOn !== today()) { drawnOn = today(); settle(); draw(); } });
 show(false);
