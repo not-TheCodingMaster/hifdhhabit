@@ -1,8 +1,9 @@
 import { JUZ, SURAHS } from "./quran.mjs";
 import * as setup from "./setup.mjs";
 import * as schedule from "./schedule.mjs";
+import * as progress from "./progress.mjs";
 
-const KEY = "hifdhhabit.setup";
+const KEY = "hifdhhabit.setup", LOG = "hifdhhabit.log";
 const $ = id => document.getElementById(id);
 const count = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
 const DAYS = [[1, "Mon"], [2, "Tue"], [3, "Wed"], [4, "Thu"], [5, "Fri"], [6, "Sat"], [0, "Sun"]];
@@ -10,12 +11,14 @@ const VIEWS = [...setup.STEPS, "plan", "setup"];
 const GOAL = { maintain: "Keep it all strong", strengthen: "Fix my weak parts", rebuild: "Come back after a break" };
 const STRENGTH = { strong: "Strong", fair: "Fair", weak: "Weak" };
 
-let state = setup.blank(), view = "memorized", shown = 7;
+let state = setup.blank(), log = progress.blankLog(), view = "memorized", shown = 7;
 const today = () => schedule.dayOf(new Date());
-let drawnOn = today();
-try { state = setup.restore(JSON.parse(localStorage.getItem(KEY))); } catch { /* nothing usable was saved */ }
+let drawnOn = today(); // the day on screen, which may be yesterday just after midnight
+const load = (key, restore) => { try { return restore(JSON.parse(localStorage.getItem(key))); } catch { return restore(null); } };
+const loadAll = () => { state = load(KEY, setup.restore); log = load(LOG, progress.restoreLog); };
+loadAll();
 const save = () => {
-  try { localStorage.setItem(KEY, JSON.stringify(state)); $("notice").hidden = true; }
+  try { localStorage.setItem(KEY, JSON.stringify(state)); localStorage.setItem(LOG, JSON.stringify(log)); $("notice").hidden = true; }
   catch { $("notice").hidden = false; }
 };
 // Setups saved before there was a plan have no start day yet
@@ -39,23 +42,25 @@ $("flower").innerHTML = JUZ.map((_, i) => `<path class="bed" transform="${turn(i
 
 function drawFlower(pages) {
   const have = new Set(pages), weak = new Set(setup.weakPages(state));
-  const session = view === "plan" ? schedule.upcoming(state, state.start, today(), 1)[0] : null;
-  const due = new Set(session?.day === today() ? [...session.main, ...session.weak] : []);
+  const session = view === "plan" ? schedule.upcoming(state, state.start, drawnOn, 1)[0] : null;
+  const due = new Set(session?.day === drawnOn ? [...session.main, ...session.weak].filter(p => !progress.isDone(log, drawnOn, [p])) : []);
+  const revised = session ? revisedThisRound(session) : null;
   JUZ.forEach(([from, to], i) => {
     // Count the pages that belong to this juz alone, so a shared page doesn't light up its neighbour
     const last = i < 29 ? Math.min(to, JUZ[i + 1][0] - 1) : to;
-    let known = 0, soft = 0, now = 0;
-    for (let p = from; p <= last; p++) { known += have.has(p); soft += weak.has(p); now += due.has(p); }
+    let known = 0, soft = 0, now = 0, fresh = 0;
+    for (let p = from; p <= last; p++) { known += have.has(p); soft += weak.has(p); now += due.has(p); fresh += !!revised?.has(p); }
     const leaf = $(`leaf-${i + 1}`);
     leaf.style.transform = `scale(${known ? Math.max(.25, known / (last - from + 1)) : 0})`;
-    leaf.style.fill = now ? "#e3b04f" : soft ? "#e2703a" : "#fdf3dc";
+    leaf.style.opacity = !revised || now || !known ? 1 : .3 + .7 * fresh / known;
+    leaf.style.fill = now ? "#e3b04f" : soft && !revised ? "#e2703a" : "#fdf3dc";
   });
-  const n = due.size || pages.length;
+  const n = session ? due.size || revised.size : pages.length;
   $("n").textContent = n;
-  $("u").textContent = (n === 1 ? "page" : "pages") + (due.size ? " today" : "");
-  $("key").textContent = pages.length
-    ? `One petal for each juz.${due.size ? " Gold is today’s revision." : ""}${weak.size ? " Orange petals need the most work." : ""}`
-    : "Your memorization will fill in here, one petal for each juz.";
+  $("u").textContent = `${n === 1 ? "page" : "pages"}${due.size ? " to go" : session ? " revised" : ""}`;
+  $("key").textContent = !pages.length ? "Your memorization will fill in here, one petal for each juz."
+    : session ? `Petals brighten as you revise each juz this round.${due.size ? " Gold is still to do today." : ""}`
+    : `One petal for each juz.${weak.size ? " Orange petals need the most work." : ""}`;
 }
 
 function draw() {
@@ -109,20 +114,43 @@ function draw() {
 }
 
 const dateText = (day, options) => schedule.toDate(day).toLocaleDateString("en", options);
-const shortDay = day => day === today() ? "Today" : day === schedule.addDays(today(), 1) ? "Tomorrow"
+const shortDay = day => day === drawnOn ? "Today" : day === schedule.addDays(drawnOn, 1) ? "Tomorrow"
   : dateText(day, { weekday: "short", day: "numeric", month: "short" });
 
+const revisedThisRound = session => progress.revisedBetween(state, log, progress.roundBegan(state, state.start, session.round), drawnOn);
+
 function drawPlan() {
-  drawnOn = today();
   const list = schedule.upcoming(state, state.start, drawnOn, shown + 1);
   const first = list[0], isToday = first.day === drawnOn;
   const size = session => `${count(schedule.pageCount(session), "page")}, about ${count(schedule.minutesFor(state, session), "minute")}`;
   $("day").textContent = isToday ? "Today’s revision" : "No revision today";
   $("total").textContent = isToday ? `${dateText(drawnOn, { weekday: "long", day: "numeric", month: "long" })}. ${size(first)}.`
     : `Your next session is ${shortDay(first.day) === "Tomorrow" ? "tomorrow" : `on ${dateText(first.day, { weekday: "long", day: "numeric", month: "long" })}`}.`;
-  const part = (pages, title, kind) => pages.length ? `<div class="part ${kind}"><h3>${title}</h3>${schedule.describe(state, pages)
-    .map(r => `<b>${r.name}</b><span>${r.pages}, ${r.juz}</span>`).join("")}</div>` : "";
-  $("today").innerHTML = isToday ? part(first.main, "Next in order", "") + part(first.weak, "Extra practice on a weak part", "extra") : "";
+  // Rebuild the ticks only when the session changes, so focus stays on the one just pressed
+  const key = isToday ? JSON.stringify([first.day, first.main, first.weak, state.juz, state.surahs]) : "";
+  if ($("today").dataset.for !== key) {
+    $("today").dataset.for = key;
+    const part = (pages, title, kind) => pages.length ? `<h3>${title}</h3>${progress.chunks(state, pages).map(c =>
+      `<label class="part ${kind}"><input type="checkbox" id="done-${c.from}" data-pages="${c.list}"><b>${c.name}</b><span>${c.pages}, ${c.juz}</span></label>`).join("")}` : "";
+    $("today").innerHTML = isToday ? part(first.main, "Next in order", "") + part(first.weak, "Extra practice on a weak part", "extra") : "";
+  }
+  for (const box of $("today").querySelectorAll("input")) box.checked = progress.isDone(log, drawnOn, box.dataset.pages.split(",").map(Number));
+  const complete = isToday && progress.isDone(log, drawnOn, [...first.main, ...first.weak]);
+  const after = list[1] && dateText(list[1].day, { weekday: "long", day: "numeric", month: "long" });
+  $("finished").textContent = complete ? `Today’s revision is done. Your next session is ${shortDay(list[1].day) === "Tomorrow" ? "tomorrow" : `on ${after}`}.` : "";
+
+  const all = setup.memorizedPages(state).length, revised = revisedThisRound(first).size;
+  $("revised").textContent = `${revised} of ${count(all, "page")} revised in round ${first.round}`;
+  $("meter").firstElementChild.style.width = `${revised / all * 100}%`;
+  const WORDS = { all: "finished", some: "partly done", none: "not done", rest: "no session" };
+  $("week").innerHTML = [6, 5, 4, 3, 2, 1, 0].map(ago => {
+    const day = schedule.addDays(drawnOn, -ago), status = progress.dayStatus(log, day);
+    const planned = day >= state.start && state.days.includes(schedule.toDate(day).getDay());
+    const kind = status === "none" && !planned ? "rest" : status;
+    return `<li class="${kind}${ago ? "" : " now"}"><i></i>${ago ? dateText(day, { weekday: "short" }) : "Today"}<span class="off">: ${kind === "none" && !ago ? "not done yet" : WORDS[kind]}</span></li>`;
+  }).join("");
+  const sessions = progress.finishedSessions(log);
+  $("tally").textContent = sessions ? `${count(sessions, "session")} finished so far` : "Finished sessions will fill in here.";
   const line = (pages, kind) => schedule.describe(state, pages).map(r => `<p class="${kind}">${r.name} <small>${r.pages}</small></p>`).join("");
   $("next-days").innerHTML = (isToday ? list.slice(1) : list.slice(0, shown)).map(x =>
     `<li><b>${shortDay(x.day)}</b><div>${line(x.main, "")}${line(x.weak, "extra")}</div></li>`).join("");
@@ -145,6 +173,7 @@ function show(focus = true) {
   if (trail.length > 1 && trail.at(-1) !== view) return history.go(-1);
   setEntry([...trail.slice(0, -1), view]);
   for (const v of VIEWS) $(v).hidden = v !== view;
+  drawnOn = today();
   const n = VIEWS.indexOf(view), ready = n >= setup.STEPS.length;
   document.body.classList.toggle("done", ready);
   $("where").textContent = ready ? "" : `Step ${n + 1} of ${setup.STEPS.length}`;
@@ -180,7 +209,7 @@ function startAt(to) {
 
 function drawReset(asking) {
   $("reset").innerHTML = asking
-    ? `<span>Erase your setup on this device?</span><button type="button" data-reset="yes">Erase it</button><button type="button" data-reset="no">Keep it</button>`
+    ? `<span>Erase your setup and progress on this device?</span><button type="button" data-reset="yes">Erase it</button><button type="button" data-reset="no">Keep it</button>`
     : `<button type="button" class="link" data-reset="ask">Start over</button>`;
 }
 
@@ -190,7 +219,7 @@ pressed("weak", b => change({ weak: toggle(state.weak, b.dataset.id) }));
 pressed("days", b => change({ days: sorted(toggle(state.days, +b.id.slice(4))) }));
 pressed("summary", b => open(b.dataset.edit));
 pressed("reset", b => {
-  if (b.dataset.reset === "yes") { change(setup.blank()); startAt("memorized"); }
+  if (b.dataset.reset === "yes") { log = progress.blankLog(); change(setup.blank()); startAt("memorized"); }
   else { drawReset(b.dataset.reset === "ask"); $("reset").querySelector("button").focus(); }
 });
 $("surahs").addEventListener("change", e => change({ surahs: sorted(toggle(state.surahs, +e.target.id.slice(6))) }));
@@ -222,6 +251,12 @@ $("next").addEventListener("click", () => {
   else if (view === "goals") { change({ done: true }); startAt("plan"); }
   else open(VIEWS[VIEWS.indexOf(view) + 1]);
 });
+$("today").addEventListener("change", e => {
+  // Revising past midnight still counts for the session on screen
+  const session = schedule.upcoming(state, state.start, drawnOn, 1)[0];
+  log = progress.mark(log, drawnOn, e.target.dataset.pages.split(",").map(Number), e.target.checked, [...session.main, ...session.weak]);
+  save(); draw();
+});
 $("further").addEventListener("click", () => { shown += 14; draw(); });
 $("other").addEventListener("click", e => {
   if (e.ctrlKey || e.metaKey || e.shiftKey) return; // opening in a new tab
@@ -232,6 +267,8 @@ addEventListener("popstate", () => {
   if (landing) { setEntry([landing]); landing = null; }
   show();
 });
-// Left open overnight, the page moves on to the new day
-document.addEventListener("visibilitychange", () => { if (!document.hidden && drawnOn !== today()) draw(); });
+// Keep two open tabs in step
+addEventListener("storage", e => { if (e.key === KEY || e.key === LOG || e.key === null) { loadAll(); show(false); } });
+// Coming back to the page after midnight moves it on to the new day
+document.addEventListener("visibilitychange", () => { if (!document.hidden && drawnOn !== today()) { drawnOn = today(); draw(); } });
 show(false);

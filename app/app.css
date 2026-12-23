@@ -37,10 +37,19 @@ dl{margin:22px 0;border-top:1px solid var(--line)}dl div{display:grid;grid-templ
 dt{color:var(--soft);font-size:15px}dd{margin:0;font-weight:600;grid-column:1}dl button{grid-area:1/2/span 2}
 .soft{color:var(--soft);font-size:15px}#reset{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 #other{margin-left:auto;font:600 16px/1 Figtree,sans-serif;color:var(--link);padding:16px 4px}
-#total{font-size:19px}
-.part{padding:16px 18px;border-radius:8px;background:var(--tint);margin-top:12px}.part.extra{background:light-dark(#fbe6da,#3a2115)}
-.part h3{font:400 15px/1.4 Figtree,sans-serif;color:var(--soft)}.part b{display:block;font:600 23px/1.25 "Reem Kufi",Figtree,sans-serif;margin-top:6px}.part span{color:var(--soft)}
-#today{margin-top:18px}
+#total{font-size:19px}.off{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#today h3{font:400 15px/1.4 Figtree,sans-serif;color:var(--soft);margin-top:18px}
+.part{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:16px;align-items:center;padding:14px 18px;border-radius:8px;background:var(--tint);margin-top:8px;cursor:pointer}
+.part input{grid-row:span 2;width:28px;height:28px;accent-color:var(--btn)}.part:has(:focus-visible){outline:3px solid var(--link);outline-offset:2px}
+.part:has(:checked){opacity:.72}
+.part.extra{background:light-dark(#fbe6da,#3a2115)}
+.part b{font:600 21px/1.25 "Reem Kufi",Figtree,sans-serif}.part span{color:var(--soft)}
+#finished{margin-top:16px;font-size:19px;font-weight:600}#finished:empty{display:none}
+#revised{color:var(--ink)}#meter{height:12px;border-radius:6px;background:var(--tint);margin-top:10px;overflow:hidden}#meter i{display:block;height:100%;background:light-dark(#0f4229,#e3b04f);transition:width .4s}
+#week{list-style:none;padding:0;margin:18px 0 10px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));max-width:460px;text-align:center;font-size:14px;color:var(--soft)}
+#week i{display:block;width:30px;height:30px;margin:0 auto 6px;border-radius:50%;border:2px solid var(--line)}
+#week .all i{background:light-dark(#0f4229,#e3b04f);border-color:light-dark(#0f4229,#e3b04f)}#week .some i{background:linear-gradient(0deg,light-dark(#0f4229,#e3b04f) 50%,#0000 50%);border-color:light-dark(#0f4229,#e3b04f)}
+#week .rest i{border-color:#0000;background:radial-gradient(var(--line) 3px,#0000 3.5px)}#week .now{color:var(--ink);font-weight:600}
 ol{list-style:none;padding:0;margin-top:8px}ol li{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;padding:13px 0;border-bottom:1px solid light-dark(#dfe6df,#21412f)}
 ol li>b{font-size:16px}ol p+p{margin-top:4px}ol small{white-space:nowrap;font-size:15px;color:var(--soft)}ol .extra{color:var(--weak)}
 #further{margin:10px 0 18px}
@@ -51,7 +60,7 @@ ol li>b{font-size:16px}ol p+p{margin-top:4px}ol small{white-space:nowrap;font-si
 aside{grid-area:1/2/span 2;background:var(--tile);color:#fff;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:24px;gap:12px}
 header{grid-area:1/1}main{grid-area:2/1}
 #flower{width:100%;max-width:600px;flex:0 1 auto;min-height:0;max-height:80vh}
-#flower path{transition:transform .4s,fill .3s;stroke:var(--tile);stroke-width:2.5}#flower .bed{fill:#0003;stroke:#ffffff38;stroke-width:1}
+#flower path{transition:transform .4s,fill .3s,opacity .3s;stroke:var(--tile);stroke-width:2.5}#flower .bed{fill:#0003;stroke:#ffffff38;stroke-width:1}
 #flower text{fill:#fff;font:600 14px Figtree,sans-serif;text-anchor:middle;dominant-baseline:central}
 #flower #n{fill:#0b3320;font:600 58px "Reem Kufi",Figtree,sans-serif}#flower #u{fill:#0b3320;font-size:19px}
 #key{text-align:center;max-width:40ch}

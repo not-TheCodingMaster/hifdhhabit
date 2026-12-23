@@ -16,7 +16,7 @@
   <div id="bar" aria-hidden="true"><i></i></div>
 </header>
 <main>
-  <p id="notice" role="status" hidden>This browser isn’t letting us save, so your setup will be lost when you close this page.</p>
+  <p id="notice" role="status" hidden>This browser isn’t letting us save, so your setup and progress will be lost when you close this page.</p>
 
   <section id="memorized">
     <h1 tabindex="-1">What have you memorized?</h1>
@@ -77,6 +77,12 @@
     <h1 tabindex="-1" id="day"></h1>
     <p id="total"></p>
     <div id="today"></div>
+    <p id="finished" role="status"></p>
+    <h2>Your progress</h2>
+    <p id="revised"></p>
+    <div id="meter" aria-hidden="true"><i></i></div>
+    <ul id="week"></ul>
+    <p id="tally" class="soft"></p>
     <h2>Coming up</h2>
     <ol id="next-days"></ol>
     <button type="button" id="further" class="link">Show more days</button>
@@ -85,7 +91,7 @@
 
   <section id="setup" hidden>
     <h1 tabindex="-1">Your setup</h1>
-    <p>Changing anything here starts your plan again from today.</p>
+    <p>Changing anything here starts your plan again from today. Sessions you’ve finished stay counted.</p>
     <dl id="summary"></dl>
     <p class="soft">Saved on this device only.</p>
     <div id="reset"></div>
