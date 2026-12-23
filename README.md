@@ -22,6 +22,8 @@ Add `?ahead=3` to the address to preview the app 3 days from now without saving 
 
 The setup and progress are saved in the browser for now. Run the tests with `npm test`.
 
+After changing anything in `app/`, run `npm run stamp` so browsers pick up the new files straight away.
+
 ## Server
 
 `server.js` serves the page and has no dependencies. It needs Node 22 or later.

@@ -159,9 +159,10 @@ function drawPlan() {
   for (const box of $("today").querySelectorAll("input")) box.checked = progress.isDone(log, drawnOn, box.dataset.pages.split(",").map(Number));
   const missed = schedule.missedBefore(state, log, drawnOn);
   const before = Object.keys(log.days).filter(day => day < drawnOn).sort().at(-1);
-  $("moved").textContent = !isToday ? "" : missed
-    ? `You missed ${missed === 1 ? "a session" : count(missed, "session")}, and that’s okay. You’re picking up where you stopped, with nothing extra added to today.`
-    : before && before >= state.start && progress.dayStatus(log, before) === "some" ? "What you didn’t get to last time comes first today." : "";
+  const sessions = missed === 1 ? "a session" : count(missed, "session");
+  $("moved").textContent = missed
+    ? `You missed ${sessions}, and that’s okay. You’ll pick up where you stopped${isToday ? "" : " in your next session"}, with nothing extra added.`
+    : isToday && before && before >= state.start && progress.dayStatus(log, before) === "some" ? "What you didn’t get to last time comes first today." : "";
   const complete = isToday && progress.isDone(log, drawnOn, [...first.main, ...first.weak]);
   const after = list[1] && dateText(list[1].day, { weekday: "long", day: "numeric", month: "long" });
   const whole = complete && revisedThisRound().size === setup.memorizedPages(state).length;
@@ -177,8 +178,8 @@ function drawPlan() {
     const kind = status === "none" && !planned ? "rest" : status;
     return `<li class="${kind}${ago ? "" : " now"}"><i></i>${ago ? dateText(day, { weekday: "short" }) : "Today"}<span class="off">: ${kind === "none" && !ago ? "not done yet" : WORDS[kind]}</span></li>`;
   }).join("");
-  const sessions = progress.finishedSessions(log);
-  $("tally").textContent = sessions ? `${count(sessions, "session")} finished so far` : "Finished sessions will fill in here.";
+  const finished = progress.finishedSessions(log);
+  $("tally").textContent = finished ? `${count(finished, "session")} finished so far` : "Finished sessions will fill in here.";
   const line = (pages, kind) => schedule.describe(state, pages).map(r => `<p class="${kind}">${r.name} <small>${r.pages}</small></p>`).join("");
   $("next-days").innerHTML = (isToday ? list.slice(1) : list.slice(0, shown)).map(x =>
     `<li><b>${shortDay(x.day)}</b><div>${line(x.main, "")}${line(x.weak, "extra")}</div></li>`).join("");
