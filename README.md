@@ -6,7 +6,7 @@ Helps Muslims who are memorizing the Quran stay consistent in reviewing what the
 
 `index.html` is the whole waitlist page: one screen, no scrolling, no build step. Open it in a browser to view it.
 
-Waitlist emails go to the Formspree form set as `ENDPOINT` in the script at the bottom of the file.
+Waitlist emails are saved in the Supabase table created by `supabase/waitlist.sql`. The project URL and publishable key are set in the script at the bottom of `index.html`.
 
 ## Server
 

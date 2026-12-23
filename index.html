@@ -90,8 +90,10 @@ aside{background:var(--tile);color:#fff;display:flex;flex-direction:column;align
 </aside>
 <script>
 {
-// Waitlist emails are sent to this Formspree form.
-const ENDPOINT = "https://formspree.io/f/mljnoalz";
+// Waitlist emails are saved in the Supabase table created by supabase/waitlist.sql.
+// Use the publishable key here. Never put a secret or service_role key in this file.
+const SUPABASE_URL = "";
+const SUPABASE_KEY = "";
 // The claude.ai preview blocks requests to other sites, so it can't save emails.
 const PREVIEW = Boolean(window.claude);
 
@@ -154,8 +156,13 @@ $("join").addEventListener("submit", async e => {
   if (PREVIEW) { say("Preview only: this email wasn’t saved. Sign-ups work on the live site.", "bad"); return; }
   btn.disabled = true;
   try {
-    const r = await fetch(ENDPOINT, { method: "POST", body: new FormData(e.target), headers: { Accept: "application/json" } });
-    if (!r.ok) throw new Error(r.status);
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/waitlist`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
+      body: JSON.stringify({ email: email.value.toLowerCase() }),
+    });
+    // 409 means this email is already on the list, which is fine
+    if (!r.ok && r.status !== 409) throw new Error(r.status);
     e.target.reset();
     say("You’re on the waitlist. We’ll email you when it’s ready to try.", "done");
   } catch {
