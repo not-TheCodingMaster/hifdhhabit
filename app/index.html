@@ -8,8 +8,8 @@
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&family=Reem+Kufi:wght@600&display=swap">
-<script type="importmap">{"imports":{"./app.mjs":"./app.mjs?v=692a223fa2","./progress.mjs":"./progress.mjs?v=6eac70eeb7","./quran.mjs":"./quran.mjs?v=fe23583800","./schedule.mjs":"./schedule.mjs?v=e265e17f4e","./setup.mjs":"./setup.mjs?v=ddbc1e9b51"}}</script>
-<link rel="stylesheet" href="app.css?v=9c1dd603a2">
+<script type="importmap">{"imports":{"./account.mjs":"./account.mjs?v=a00a509f83","./app.mjs":"./app.mjs?v=7d7e87b27b","./merge.mjs":"./merge.mjs?v=7a8ca4c80b","./progress.mjs":"./progress.mjs?v=6eac70eeb7","./quran.mjs":"./quran.mjs?v=fe23583800","./schedule.mjs":"./schedule.mjs?v=e265e17f4e","./setup.mjs":"./setup.mjs?v=ddbc1e9b51"}}</script>
+<link rel="stylesheet" href="app.css?v=ed827a6939">
 </head><body>
 <header>
   <img src="../logo.png" alt="" width="52" height="52"><b>HifdhHabit</b>
@@ -18,10 +18,12 @@
 </header>
 <main>
   <p id="notice" role="status" hidden>This browser isn’t letting us save, so your setup and progress will be lost when you close this page.</p>
+  <p id="alert" role="status" hidden></p>
 
   <section id="memorized">
     <h1 tabindex="-1">What have you memorized?</h1>
     <p>Choose whole juz, single surahs, or a mix of both.</p>
+    <p id="have">Already use HifdhHabit on another device? <button type="button" class="link" id="have-go">Sign in</button></p>
     <div class="tabs" role="group" aria-label="Choose by">
       <button type="button" id="by-juz" aria-pressed="true">By juz</button>
       <button type="button" id="by-surah" aria-pressed="false">By surah</button>
@@ -96,8 +98,14 @@
     <h1 tabindex="-1">Your setup</h1>
     <p>Change anything you like. Your plan updates from today, and you keep your place.</p>
     <dl id="summary"></dl>
-    <p class="soft">Saved on this device only.</p>
+    <p id="saved" class="soft"></p>
     <div id="reset"></div>
+  </section>
+
+  <section id="account" hidden>
+    <h1 tabindex="-1" id="who"></h1>
+    <div id="account-body"></div>
+    <p id="account-note" role="status"></p>
   </section>
 
   <nav id="nav">
@@ -106,6 +114,6 @@
   </nav>
 </main>
 <aside><svg id="flower" viewBox="-300 -300 600 600" role="img" aria-label="Your memorization, with one petal for each juz"></svg><p id="key"></p></aside>
-<script type="module" src="app.mjs?v=692a223fa2"></script>
+<script type="module" src="app.mjs?v=7d7e87b27b"></script>
 <noscript><p>HifdhHabit needs JavaScript to run. Turn it on in your browser settings, then reload.</p></noscript>
 </body></html>

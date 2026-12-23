@@ -2,12 +2,13 @@ import { JUZ, SURAHS } from "./quran.mjs";
 import * as setup from "./setup.mjs";
 import * as schedule from "./schedule.mjs";
 import * as progress from "./progress.mjs";
+import * as account from "./account.mjs";
 
-const KEY = "hifdhhabit.setup", LOG = "hifdhhabit.log";
+const { setup: KEY, log: LOG } = account.KEYS;
 const $ = id => document.getElementById(id);
 const count = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
 const DAYS = [[1, "Mon"], [2, "Tue"], [3, "Wed"], [4, "Thu"], [5, "Fri"], [6, "Sat"], [0, "Sun"]];
-const VIEWS = [...setup.STEPS, "plan", "setup"];
+const VIEWS = [...setup.STEPS, "plan", "setup", "account"];
 const GOAL = { maintain: "Keep it all strong", strengthen: "Fix my weak parts", rebuild: "Come back after a break" };
 const STRENGTH = { strong: "Strong", fair: "Fair", weak: "Weak" };
 
@@ -23,7 +24,11 @@ const save = () => {
   if (AHEAD) return;
   try { localStorage.setItem(KEY, JSON.stringify(state)); localStorage.setItem(LOG, JSON.stringify(log)); $("notice").hidden = true; }
   catch { $("notice").hidden = false; }
+  syncSoon();
 };
+// Send changes to the account shortly after they're made
+let waiting = 0;
+const syncSoon = () => { clearTimeout(waiting); if (!AHEAD && account.unsaved()) waiting = setTimeout(account.sync, 1200); };
 // Bring the saved round up to date. Setups saved before there was a plan have no start day yet.
 const settle = () => {
   if (!state.done) return;
@@ -126,6 +131,7 @@ function draw() {
       ["goals", "Goal", `${GOAL[state.goal] || ""}, ${count(daily, "page")} a session`],
     ].map(([to, term, text]) => `<div><dt>${term}</dt><dd>${text}</dd><button type="button" class="link" data-edit="${to}" aria-label="Edit ${term.toLowerCase()}">Edit</button></div>`).join("");
   }
+  drawAccount();
   if (state.done && state.start && pages.length && state.days.length) drawPlan();
   drawFlower(pages);
 }
@@ -187,6 +193,42 @@ function drawPlan() {
     dateText(schedule.roundEnds(state, log, drawnOn), { day: "numeric", month: "long", year: "numeric" })}.`;
 }
 
+const SAVED = { saving: "Saving to your account…", saved: "Everything is saved to your account.", offline: "You’re offline. Your progress is safe on this device and will be saved to your account when you’re back.",
+  failed: "We couldn’t save to your account just now. Your progress is safe on this device, and we’ll keep trying.", expired: "You’ve been signed out, so new progress is only on this device." };
+let asking = ""; // "sign-out" or "delete" while waiting for a yes
+function drawAccount() {
+  const me = account.session(), { status } = account, safe = text => text.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+  $("have").hidden = !!me || state.done;
+  const stop = AHEAD || view === "account" ? "" : status === "expired" ? `${SAVED.expired} <button type="button" class="link">Sign in again</button>`
+    : status === "choose" ? `This device and your account have different plans. <button type="button" class="link">Choose one</button>` : "";
+  if ($("alert").innerHTML !== stop) $("alert").innerHTML = stop;
+  $("alert").hidden = !stop;
+  $("saved").innerHTML = me ? `${status === "saved" ? "Saved to" : "Signed in as"} ${safe(me.email)}. <button type="button" class="link">Your account</button>`
+    : `Saved on this device only. <button type="button" class="link">Sign in to use it on other devices</button>`;
+
+  const button = (act, text, kind = "") => `<button type="button" data-act="${act}" class="${kind}">${text}</button>`;
+  const form = email => `<form><label for="email">Your email</label><input id="email" type="email" autocomplete="email" required value="${safe(email)}"><button class="main">Email me a link</button></form>`;
+  const about = ({ setup: s, log: l }) => `${count(setup.memorizedPages(s).length, "page")} memorized, ${count(progress.finishedSessions(l), "session")} finished`;
+  let title, html;
+  if (AHEAD) [title, html] = ["Your account", "<p>Accounts are turned off in this preview.</p>"];
+  else if (account.arrival) [title, html] = ["Is this you?", `<p>This link signs you in as <b>${safe(account.arrival.email)}</b>. Your plan will be saved to that account.</p><div class="row">${button("accept", "Yes, sign me in", "main")}${button("decline", "No, that’s not me")}</div>`];
+  else if (me && status === "choose" && account.choices) [title, html] = ["Which plan do you want to keep?", `<p>This device and your account each have one. You can only keep one, and the other will be gone.</p><div class="pick">
+    <button type="button" data-act="keep-account">The one in my account<span>${about(account.choices.theirs)}</span></button><button type="button" data-act="keep-device">The one on this device<span>${about(account.choices.mine)}</span></button></div>`];
+  else if (me && status === "expired" && !account.asked()) [title, html] = ["Sign in again", `<p>${SAVED.expired} Sign in to save it to your account again.</p>${form(me.email)}<div class="row">${button("sign-out", "Stay signed out", "link")}</div>`];
+  else if (account.asked() && (!me || status === "expired")) [title, html] = ["Check your email", `<p>We sent a link to <b>${safe(account.asked())}</b>. Open it on the device you want to use. It can take a minute, so check your spam folder too.</p><div class="row">${button("again", "Send another or change email", "link")}</div>`];
+  else if (me && asking === "sign-out") [title, html] = ["Sign out?", `<p>Your plan stays in your account, and comes off this device until you sign in again.</p><div class="row">${button("sign-out", "Sign out", "main")}${button("cancel", "Stay signed in")}</div>`];
+  else if (me && asking === "delete") [title, html] = ["Delete your account?", `<p>This deletes your email and the progress saved in your account, and can’t be undone. The plan on this device stays.</p><div class="row">${button("delete", "Delete my account", "main")}${button("cancel", "Keep my account")}</div>`];
+  else if (me) [title, html] = ["Your account", `<p>Signed in as <b>${safe(me.email)}</b></p><p>${SAVED[status] ?? ""}</p><div class="row">${button("go", state.done ? "Go to my plan" : "Set up my plan", "main")}</div><div class="row">${button("ask-sign-out", "Sign out", "link")}${button("ask-delete", "Delete my account", "link")}</div>`];
+  else [title, html] = ["Take your plan with you", `<p>Sign in with your email to keep your progress safe and use it on all your devices. There’s no password, and you can keep using HifdhHabit without an account.</p>${form("")}`];
+  // Leave the page alone unless something changed, so typing and focus aren't lost
+  if ($("account").dataset.for !== title + html) {
+    const inside = $("account-body").contains(document.activeElement);
+    $("account").dataset.for = title + html; $("who").textContent = title; $("account-body").innerHTML = html;
+    if (inside) $("who").focus({ preventScroll: true });
+    if (view === "account") { document.querySelector("main").scrollTop = 0; scrollTo(0, 0); }
+  }
+}
+
 // After a change to the setup, judge today's ticks against the new session
 const keepToday = () => {
   const session = state.done && log.days[drawnOn] && schedule.upcoming(state, log, drawnOn, 1)[0];
@@ -201,6 +243,7 @@ function show(focus = true) {
   const stuck = setup.firstUnfinished(state);
   if (stuck && VIEWS.indexOf(want) > VIEWS.indexOf(stuck)) want = stuck;
   if (["plan", "setup"].includes(want) && !state.done) want = "goals";
+  if (location.hash === "#account") want = "account";
   view = want;
   // This entry's screen isn't available any more: step back to one that is, rather than showing a screen twice
   const trail = history.state?.trail ?? [view];
@@ -210,14 +253,15 @@ function show(focus = true) {
   drawnOn = today();
   settle();
   const n = VIEWS.indexOf(view), ready = n >= setup.STEPS.length;
-  document.body.classList.toggle("done", ready);
+  document.body.classList.toggle("done", ready && state.done);
   $("where").textContent = ready ? "" : `Step ${n + 1} of ${setup.STEPS.length}`;
   $("where").hidden = ready;
   $("bar").hidden = ready;
   $("bar").firstElementChild.style.width = `${(n + 1) / (setup.STEPS.length + 1) * 100}%`;
   $("other").hidden = !ready;
-  $("other").href = view === "plan" ? "#setup" : "#plan";
-  $("other").textContent = view === "plan" ? "Setup" : "My plan";
+  $("other").href = view === "plan" ? "#setup" : state.done ? "#plan" : "#memorized";
+  $("other").textContent = view === "plan" ? "Setup" : state.done ? "My plan" : "Back";
+  asking = ""; $("account-note").textContent = "";
   $("nav").hidden = ready;
   $("back").hidden = n === 0 || state.done;
   $("next").textContent = state.done ? "Save changes" : view === "goals" ? "Make my plan" : "Continue";
@@ -244,7 +288,7 @@ function startAt(to) {
 
 function drawReset(asking) {
   $("reset").innerHTML = asking
-    ? `<span>Erase your setup and progress on this device?</span><button type="button" data-reset="yes">Erase it</button><button type="button" data-reset="no">Keep it</button>`
+    ? `<span>Erase your setup and progress${account.session() ? " on all your devices" : " on this device"}?</span><button type="button" data-reset="yes">Erase it</button><button type="button" data-reset="no">Keep it</button>`
     : `<button type="button" class="link" data-reset="ask">Start over</button>`;
 }
 
@@ -293,18 +337,62 @@ $("today").addEventListener("change", e => {
   log = progress.mark(log, drawnOn, e.target.dataset.pages.split(",").map(Number), e.target.checked, session);
   save(); draw();
 });
+const note = text => { $("account-note").textContent = text; };
+for (const box of ["have", "saved", "alert"]) pressed(box, () => open("account"));
+$("account-body").addEventListener("submit", async e => {
+  e.preventDefault();
+  const send = e.target.querySelector("button"), email = $("email").value;
+  send.disabled = true; note("Sending…");
+  const why = await account.askForLink(email);
+  send.disabled = false; note(why); drawAccount();
+});
+pressed("account-body", async b => {
+  const act = b.dataset.act;
+  if (!act) return;
+  if (!["again", "cancel", "go"].includes(act)) b.disabled = true;
+  note("");
+  if (act === "go") return startAt(state.done ? "plan" : "memorized");
+  if (act === "ask-sign-out") asking = "sign-out";
+  if (act === "ask-delete") asking = "delete";
+  if (act === "cancel") asking = "";
+  if (act === "again") account.forgetAsked();
+  if (act === "decline") account.decline();
+  if (act === "accept") await account.accept();
+  if (act === "keep-account" || act === "keep-device") await account.choose(act.slice(5));
+  if (act === "sign-out") { const removed = await account.signOut(); asking = ""; note(removed ? "You’re signed out." : "You’re signed out. We couldn’t reach your account, so your plan is still on this device."); }
+  if (act === "delete") { const gone = await account.deleteAccount(); asking = ""; note(gone ? "Your account is deleted. Your plan is still on this device." : "We couldn’t delete your account just now. Check your internet and try again."); }
+  b.disabled = false;
+  drawAccount();
+});
 $("further").addEventListener("click", () => { shown += 14; draw(); });
 $("other").addEventListener("click", e => {
   if (e.ctrlKey || e.metaKey || e.shiftKey) return; // opening in a new tab
   e.preventDefault();
-  if (view === "plan") open("setup"); else backTo("plan");
+  if (view === "plan") open("setup"); else backTo(state.done ? "plan" : "memorized");
 });
 addEventListener("popstate", () => {
   if (landing) { setEntry([landing]); landing = null; }
   show();
 });
 // Keep two open tabs in step
-addEventListener("storage", e => { if (e.key === KEY || e.key === LOG || e.key === null) { loadAll(); show(false); } });
+addEventListener("storage", e => { if (e.key === KEY || e.key === LOG || e.key === null) { loadAll(); show(false); } else if (Object.values(account.KEYS).includes(e.key)) drawAccount(); });
 // Coming back to the page after midnight moves it on to the new day
 document.addEventListener("visibilitychange", () => { if (!document.hidden && drawnOn !== today()) { drawnOn = today(); settle(); draw(); } });
+
+// Something came in from the account, or saving to it went well or badly
+account.onChange(reload => {
+  if (!reload) return drawAccount();
+  const was = state.done;
+  loadAll();
+  if (was !== state.done && view !== "account") show(false); else draw();
+});
+const arriving = !AHEAD && /(^#|&)(access_token|error_code|error)=/.test(location.hash) ? location.hash.slice(1) : "";
+if (arriving) history.replaceState(null, "", "#account"); // keep the sign-in out of the address and history
 show(false);
+if (!AHEAD) {
+  if (arriving) { note("Signing you in…"); account.arrive(arriving).then(why => { if (why) account.forgetAsked(); note(why); drawAccount(); if (why) account.sync(); }); }
+  else account.sync();
+  addEventListener("online", account.sync);
+  document.addEventListener("visibilitychange", () => { if (document.hidden ? account.unsaved() : account.session()) account.sync(); });
+  setInterval(() => { if (!document.hidden && account.unsaved()) account.sync(); }, 60000);
+}

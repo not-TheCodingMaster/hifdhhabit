@@ -16,11 +16,13 @@ Waitlist emails are saved in the Supabase table created by `supabase/waitlist.sq
 - `setup.mjs`: the user's setup and the sums based on it
 - `schedule.mjs`: turns the setup into dated revision sessions
 - `progress.mjs`: records what has been revised each day
+- `merge.mjs`: combines changes made on two devices
+- `account.mjs`: signing in, and keeping the device and the account in step
 - `app.mjs`: the screens
 
 Add `?ahead=3` to the address to preview the app 3 days from now without saving anything.
 
-The setup and progress are saved in the browser for now. Run the tests with `npm test`.
+The setup and progress are saved in the browser. People who sign in also have them saved to the Supabase table created by `supabase/progress.sql`, so they can use several devices. Run the tests with `npm test`.
 
 After changing anything in `app/`, run `npm run stamp` so browsers pick up the new files straight away.
 
