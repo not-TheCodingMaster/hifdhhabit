@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>HifdhHabit waitlist</title>
+<meta name="claude:search" content="HifdhHabit: one-screen landing page and waitlist sign-up for a Quran review (murajaah) companion. Visitors see a rosette of 30 petals, one per juz, that shrink as days pass without review, and tap a petal to bring it back. White and cobalt Iznik tile colours with coral accents, a hadith, and an email form.">
+<meta name="description" content="HifdhHabit is a Quran review companion for people who are memorizing. Join the waitlist.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Figtree:wght@400;600&family=Reem+Kufi:wght@600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a1338);--ink:light-dark(#0c1a4b,#f2f5ff);--soft:light-dark(#46517a,#b9c3e6);--line:light-dark(#7a86b3,#7785bd);--tile:light-dark(#1440b8,#102f8c);--tile2:light-dark(#2350c9,#1a3da3);--red:#cf321c;--link:light-dark(#1440b8,#9dbcff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;margin:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:17px/1.5 Figtree,system-ui,sans-serif;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+main{display:flex;flex-direction:column;justify-content:space-between;gap:20px;padding:clamp(20px,4.5vh,48px) clamp(20px,5vw,76px)}
+.brand{font:600 22px/1 "Reem Kufi",Figtree,sans-serif}
+h1{font:600 clamp(32px,min(4.3vw,7.4vh),52px)/1.08 "Reem Kufi",Figtree,sans-serif;text-wrap:balance}
+.sub{margin-top:14px;max-width:46ch;color:var(--soft);text-wrap:pretty}
+form{margin-top:24px;max-width:500px}
+label{display:block;font-weight:600;font-size:15px;margin-bottom:6px}
+.row{display:flex;gap:8px}
+input,button{font:inherit;height:50px;border-radius:8px}
+input{flex:1;padding:0 14px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+input::placeholder{color:var(--soft);opacity:1}
+button{border:0;padding:0 20px;background:var(--red);color:#fff;font-weight:600;cursor:pointer;white-space:nowrap}
+button:hover{background:#b12814}button:disabled{opacity:.65;cursor:wait}
+:focus-visible{outline:3px solid var(--link);outline-offset:2px}
+#msg{margin-top:8px;font-size:14px;line-height:1.4;color:var(--soft);min-height:20px}
+#msg.done,#msg.bad{color:var(--ink);font-weight:600}
+figure{max-width:560px}
+.ar{font:700 clamp(19px,1.7vw,24px)/1.75 Amiri,serif}
+blockquote{text-wrap:pretty}
+figcaption{margin-top:6px;font-size:14px;color:var(--soft)}
+a{color:var(--link)}
+aside{background:var(--tile);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;overflow:hidden;padding:clamp(12px,3vh,32px) 20px}
+#back{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:var(--tile2);stroke-width:2}
+#rose{position:relative;flex:1;min-height:0;width:100%;max-height:660px;user-select:none;-webkit-user-select:none}
+.p{cursor:pointer;outline:0;-webkit-tap-highlight-color:transparent}
+.p .leaf{transition:transform .5s cubic-bezier(.2,.8,.3,1.2),fill .4s}
+.bed{fill:#0003;stroke:#ffffff38}.p .slot{fill:transparent}
+.p:hover .slot,.p:focus-visible .slot{stroke:#fff;stroke-width:2.5}
+.p text{fill:#fff;font:600 13px Figtree,sans-serif;font-size:var(--f);text-anchor:middle;dominant-baseline:central}
+#num,#cap{text-anchor:middle;fill:#0c1a4b}
+#num{font:600 74px "Reem Kufi",Figtree,sans-serif}#cap{font:600 19px Figtree,sans-serif}
+.how{position:relative;font-size:15px;line-height:1.4;text-align:center;max-width:44ch;text-wrap:balance}
+@media(max-width:1000px){body{font-size:16px}.row{flex-wrap:wrap}.row input{flex:1 1 200px}.row button{flex:1 0 auto}}
+/* Phones and narrow panes: picture on top */
+@media(max-width:640px){
+ body{grid-template:minmax(0,1fr) auto/minmax(0,1fr)}
+ aside{order:-1;padding:10px 12px}main{padding:14px 20px 16px;gap:12px}
+ .brand{position:absolute;top:14px;left:16px;z-index:1;color:#fff;font-size:19px}
+ h1{font-size:clamp(28px,8vw,34px)}.sub{margin-top:8px;font-size:15px;line-height:1.4}form{margin-top:12px}
+ .row{flex-wrap:nowrap}.row input{flex:1 1 0}.row button{flex:none;padding:0 14px}
+ blockquote{font-size:14px;line-height:1.4}figcaption{font-size:13px;margin-top:2px}.how{font-size:13px}
+ label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ #msg{font-size:13px;margin-top:6px}
+}
+@media(max-width:640px) and (max-height:800px){.ar{display:none}}
+@media(max-width:640px) and (max-height:600px){.sub{display:none}}
+@media(min-width:641px) and (max-height:700px){.ar{display:none}form{margin-top:14px}}
+/* Phones on their side */
+@media(min-width:641px) and (max-height:480px){main{padding-block:12px;gap:8px}.brand,.sub,.how,label{display:none}h1{font-size:28px}form{margin-top:10px}.row{flex-wrap:nowrap}blockquote,figcaption{font-size:13px;line-height:1.35}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<main>
+ <p class="brand">HifdhHabit</p>
+ <section>
+  <h1>Which juz is slipping from your memory?</h1>
+  <p class="sub">Memorizing the Quran is hard. Keeping it is harder. We’re building a companion to help you review what you’ve memorized, consistently.</p>
+  <form id="join" novalidate>
+   <label for="email">Email address</label>
+   <div class="row"><input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" aria-describedby="msg" required><button id="send">Join the waitlist</button></div>
+   <p id="msg" role="status">We’ll email you when it’s ready to try.</p>
+  </form>
+ </section>
+ <figure>
+  <p class="ar" lang="ar" dir="rtl">تَعَاهَدُوا الْقُرْآنَ فَوَالَّذِي نَفْسِي بِيَدِهِ لَهُوَ أَشَدُّ تَفَصِّيًا مِنَ الإِبِلِ فِي عُقُلِهَا</p>
+  <blockquote>“Commit yourself to the Qur’an, for by Him in whose Hand is my soul, it is surely more prone to break away than a camel in its bind.”</blockquote>
+  <figcaption>The Prophet Muhammad ﷺ, <a href="https://sunnah.com/bukhari:5033">Sahih al-Bukhari 5033</a></figcaption>
+ </figure>
+</main>
+<aside aria-label="Example review tracker">
+ <svg id="back" viewBox="-400 -400 800 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+ <svg id="rose" viewBox="-300 -300 600 600" role="group" aria-label="30 juz. Use arrow keys to move and Enter to mark one reviewed."></svg>
+ <p class="how" id="how">Each petal is a juz, shrinking the longer you leave it. Tap one to review it. Example data.</p>
+</aside>
+<script>
+{
+// Waitlist emails are sent to this Formspree form.
+const ENDPOINT = "https://formspree.io/f/mljnoalz";
+// The claude.ai preview blocks requests to other sites, so it can't save emails.
+const PREVIEW = Boolean(window.claude);
+
+const $ = id => document.getElementById(id);
+
+// Days since each juz was last reviewed (example data)
+const days = [3,5,9,12,16,24,31,28,18,11,8,6,14,19,26,35,29,17,10,7,4,13,22,33,27,15,9,5,2,1];
+const LATE = 21;
+const LEAF = "M0-108C17-140 25-172 21-204C17-228 6-240 0-252C-6-240-17-228-21-204C-25-172-17-140 0-108Z";
+const scale = d => Math.max(.3, 1 - d / 48);
+const colour = d => d > LATE ? "#ff7355" : d > 10 ? "#62d3d6" : "#fff";
+
+$("back").innerHTML = [1.5, 2.1, 2.9].map(s => days.map((_, i) =>
+  `<path vector-effect="non-scaling-stroke" transform="rotate(${i * 12}) scale(${s})" d="${LEAF}"/>`).join("")).join("");
+
+$("rose").innerHTML = days.map((_, i) => `<path class="bed" transform="rotate(${i * 12})" d="${LEAF}"/>`).join("") + days.map((_, i) => {
+  const a = i * 12, r = a * Math.PI / 180;
+  return `<g class="p" data-i="${i}" role="button" tabindex="${i ? -1 : 0}">
+    <g transform="rotate(${a})"><path class="slot" d="${LEAF}"/><path class="leaf" d="${LEAF}" style="transform-origin:0 -108px"/></g>
+    <text x="${Math.sin(r) * 276}" y="${-Math.cos(r) * 276}">${i + 1}</text></g>`;
+}).join("") + `<circle r="98" fill="#fff"/><text id="num" y="12"></text><text id="cap" y="46"></text>`;
+
+const petals = [...document.querySelectorAll(".p")];
+const draw = () => {
+  petals.forEach((p, i) => {
+    const leaf = p.querySelector(".leaf"), d = days[i];
+    leaf.style.transform = `scale(${scale(d)})`;
+    leaf.style.fill = colour(d);
+    p.setAttribute("aria-label", `Juz ${i + 1}, ${d ? `last reviewed ${d} day${d > 1 ? "s" : ""} ago` : "reviewed today"}`);
+  });
+  const n = days.filter(d => d > LATE).length;
+  $("num").textContent = n || "30";
+  $("cap").textContent = n ? "juz slipping" : "juz held firm";
+};
+const review = i => { days[i] = 0; draw(); };
+const rose = $("rose");
+rose.addEventListener("click", e => { const p = e.target.closest(".p"); if (p) review(+p.dataset.i); });
+rose.addEventListener("keydown", e => {
+  const p = e.target.closest(".p"); if (!p) return;
+  const i = +p.dataset.i, step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: 29, ArrowUp: 29 }[e.key];
+  if (step) { const q = petals[(i + step) % 30]; p.tabIndex = -1; q.tabIndex = 0; q.focus(); e.preventDefault(); }
+  if (e.key === "Enter" || e.key === " ") { review(i); e.preventDefault(); }
+});
+// Keep the juz numbers a readable size however small the picture gets
+const sizer = new ResizeObserver(() => {
+  const px = Math.min(rose.clientWidth, rose.clientHeight) || 600;
+  rose.style.setProperty("--f", Math.min(28, 13.5 * 600 / px) + "px");
+});
+sizer.observe(rose);
+draw();
+
+const say = (text, kind = "") => { $("msg").textContent = text; $("msg").className = kind; };
+$("join").addEventListener("submit", async e => {
+  e.preventDefault();
+  const email = $("email"), btn = $("send");
+  email.value = email.value.trim();
+  const ok = email.value && email.checkValidity();
+  email.setAttribute("aria-invalid", String(!ok));
+  if (!ok) { say("Enter a full email address, like you@example.com.", "bad"); email.focus(); return; }
+  if (PREVIEW) { say("Preview only: this email wasn’t saved. Sign-ups work on the live site.", "bad"); return; }
+  btn.disabled = true;
+  try {
+    const r = await fetch(ENDPOINT, { method: "POST", body: new FormData(e.target), headers: { Accept: "application/json" } });
+    if (!r.ok) throw new Error(r.status);
+    e.target.reset();
+    say("You’re on the waitlist. We’ll email you when it’s ready to try.", "done");
+  } catch {
+    say("That didn’t go through. Please try again in a moment.", "bad");
+  }
+  btn.disabled = false;
+});
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body></html>
