@@ -8,6 +8,16 @@ Helps Muslims who are memorizing the Quran stay consistent in reviewing what the
 
 Waitlist emails are saved in the Supabase table created by `supabase/waitlist.sql`. The project URL and publishable key are set in the script at the bottom of `index.html`.
 
+## App
+
+`app/` holds the app, served at `/app/`. It has no build step.
+
+- `quran.mjs`: juz and surah page numbers
+- `setup.mjs`: the user's setup and the sums based on it
+- `app.mjs`: the screens
+
+The setup is saved in the browser for now. Run the tests with `npm test`.
+
 ## Server
 
 `server.js` serves the page and has no dependencies. It needs Node 22 or later.
