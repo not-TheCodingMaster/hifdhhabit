@@ -140,7 +140,10 @@ function show(focus = true) {
   if (stuck && VIEWS.indexOf(want) > VIEWS.indexOf(stuck)) want = stuck;
   if (["plan", "setup"].includes(want) && !state.done) want = "goals";
   view = want;
-  if (location.hash.slice(1) !== view) history.replaceState(null, "", `#${view}`);
+  // This entry's screen isn't available any more: step back to one that is, rather than showing a screen twice
+  const trail = history.state?.trail ?? [view];
+  if (trail.length > 1 && trail.at(-1) !== view) return history.go(-1);
+  setEntry([...trail.slice(0, -1), view]);
   for (const v of VIEWS) $(v).hidden = v !== view;
   const n = VIEWS.indexOf(view), ready = n >= setup.STEPS.length;
   document.body.classList.toggle("done", ready);
@@ -159,7 +162,21 @@ function show(focus = true) {
   draw();
   if (focus) { document.querySelector("main").scrollTop = 0; scrollTo(0, 0); $(view).querySelector("h1").focus({ preventScroll: true }); }
 }
-const go = to => { if (location.hash === `#${to}`) show(); else location.hash = to; };
+// Browser history. Each entry remembers the trail of screens that led to it, and no screen is on a trail twice.
+let landing = null;
+const setEntry = trail => history.replaceState({ trail }, "", `#${trail.at(-1)}`);
+const open = to => { history.pushState({ trail: [...history.state.trail, to] }, "", `#${to}`); show(); };
+function backTo(to) {
+  const { trail } = history.state, at = trail.indexOf(to);
+  if (at >= 0 && at < trail.length - 1) history.go(at - trail.length + 1);
+  else { setEntry([...trail.slice(0, -1), to]); show(); }
+}
+// Finished with everything so far: drop it, so Back from here leaves the app
+function startAt(to) {
+  const { trail } = history.state;
+  if (trail.length > 1) { landing = to; history.go(1 - trail.length); }
+  else { setEntry([to]); show(); }
+}
 
 function drawReset(asking) {
   $("reset").innerHTML = asking
@@ -171,9 +188,9 @@ const pressed = (box, fn) => $(box).addEventListener("click", e => { const b = e
 pressed("juz", b => change({ juz: sorted(toggle(state.juz, +b.textContent)) }));
 pressed("weak", b => change({ weak: toggle(state.weak, b.dataset.id) }));
 pressed("days", b => change({ days: sorted(toggle(state.days, +b.id.slice(4))) }));
-pressed("summary", b => go(b.dataset.edit));
+pressed("summary", b => open(b.dataset.edit));
 pressed("reset", b => {
-  if (b.dataset.reset === "yes") { change(setup.blank()); go("memorized"); }
+  if (b.dataset.reset === "yes") { change(setup.blank()); startAt("memorized"); }
   else { drawReset(b.dataset.reset === "ask"); $("reset").querySelector("button").focus(); }
 });
 $("surahs").addEventListener("change", e => change({ surahs: sorted(toggle(state.surahs, +e.target.id.slice(6))) }));
@@ -197,16 +214,24 @@ const pagesBy = by => change({ pagesPerDay: Math.max(1, setup.dailyPages(state) 
 $("fewer").addEventListener("click", () => pagesBy(-1));
 $("extra").addEventListener("click", () => pagesBy(1));
 $("suggest").addEventListener("click", () => change({ pagesPerDay: null }));
-$("back").addEventListener("click", () => go(VIEWS[VIEWS.indexOf(view) - 1]));
+$("back").addEventListener("click", () => backTo(VIEWS[VIEWS.indexOf(view) - 1]));
 $("next").addEventListener("click", () => {
   const why = setup.problem(state, view);
   if (why) { $("error").textContent = why; return; }
-  if (state.done) go("setup");
-  else if (view === "goals") { change({ done: true }); go("plan"); }
-  else go(VIEWS[VIEWS.indexOf(view) + 1]);
+  if (state.done) backTo("setup");
+  else if (view === "goals") { change({ done: true }); startAt("plan"); }
+  else open(VIEWS[VIEWS.indexOf(view) + 1]);
 });
 $("further").addEventListener("click", () => { shown += 14; draw(); });
-addEventListener("hashchange", () => show());
+$("other").addEventListener("click", e => {
+  if (e.ctrlKey || e.metaKey || e.shiftKey) return; // opening in a new tab
+  e.preventDefault();
+  if (view === "plan") open("setup"); else backTo("plan");
+});
+addEventListener("popstate", () => {
+  if (landing) { setEntry([landing]); landing = null; }
+  show();
+});
 // Left open overnight, the page moves on to the new day
 document.addEventListener("visibilitychange", () => { if (!document.hidden && drawnOn !== today()) draw(); });
 show(false);
